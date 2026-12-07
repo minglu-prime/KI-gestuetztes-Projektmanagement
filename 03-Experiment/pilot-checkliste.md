@@ -15,22 +15,18 @@
 | Frage | Notiz |
 |---|---|
 | Versteht die Person die Regeln des Falls ohne Nachfrage? Welche Stellen waren unklar? | |
-| Reicht die Zeit (25 Minuten für beide Aufgaben)? Wie viele Minuten blieben übrig, oder lief die Zeit ab? | |
-| Bedienung: Wurde das Sperren des Basisplans verstanden? Gab es Fehlermeldungen? | |
+| Reicht die Zeit (8 Minuten für sechs Fragen)? Wie viele Minuten blieben übrig, oder lief die Zeit ab? | |
+| Bedienung: Wurde das Sperren der ersten drei Antworten verstanden? Gab es Fehlermeldungen? | |
 | KI-Runde: Wie viele Fragen? Kam jede Antwort? Wie lange dauerte sie? | |
 | Wirkte ein Fall schwerer als der andere? Woran? | |
-| Reflexion: Waren die fünf Fragen verständlich? | |
+| Reflexion: Waren die sechs Fragen verständlich? | |
 
 Nur Beobachtungen festhalten, keine Hilfen zum Inhalt geben.
 
 ## Danach
 
 - [ ] Export mit Piloten: `python manage.py --db data/pilot.db export --out private/pilot --include-pilots`.
-- [ ] **Raterkalibrierung** mit mindestens zwei Antworten aus den Piloten, nach [`bewertungsrubrik.md`](bewertungsrubrik.md):
-  - Rater 1 und Rater 2 bewerten unabhängig, jede Person in ihrer eigenen Datei (`R1/`, `R2/`).
-  - Danach den Unterschied je Antwort vergleichen (`rater_disagreements` aus `manage.py analyze` mit `--ratings`).
-  - Gründe für Abweichungen besprechen und die Ankerbeispiele der Rubrik schärfen.
-  - **Entscheidung der Gruppe:** Ab welcher Abweichung in Punkten wird eine Antwort gemeinsam nachbewertet?
+- [ ] Lösungsschlüssel unabhängig nachrechnen. Punktzahl, offene Fragen bei Zeitablauf und Antwortverteilung prüfen.
 - [ ] Fälle vergleichen: Zeit, Punkte und Fehler je Fall. Ist ein Fall klar schwerer, dann Fall anpassen und nicht die Bewertung.
 - [ ] Jede Änderung an Fällen, Prompt, Rubrik oder Zeit notieren und die betroffenen Abläufe erneut prüfen (ein weiterer Pilot oder ein Probelauf).
 - [ ] Technischer Stand: echter KI-Aufruf und Fehlerpfade sind in `04-Prototyp/ki_lab/VERIFIKATION.md` belegt (21.11.2026). Nach einer Änderung am Lab erneut prüfen.

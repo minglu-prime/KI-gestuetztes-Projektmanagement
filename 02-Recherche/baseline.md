@@ -60,8 +60,10 @@ Der kritische Pfad ist die Folge von Vorgängen, die die kürzeste Projektdauer 
 
 ## 5. Messbare Schritte für die beiden Lab-Aufgaben
 
+Der Kurztest prüft pro Runde sechs Entscheidungen in acht Minuten. Die folgenden Kriterien dokumentieren die frühere Freitextstudie und dienen als fachliche Grundlage der Fragen.
+
 **[Eigene Operationalisierung]** Die Schritte übersetzen die Abschnitte 1–4 in prüfbare
-Kriterien für die Fälle in `04-Prototyp/ki_lab/cases.json` (Fall A und B, je 25 Minuten,
+Kriterien für die früheren Freitextfälle (Fall A und B, je 25 Minuten,
 `lab.py`, `LIMIT`). Die Punkte sind die Höchstwerte aus `analysis.py`, `CAPS`. Wie die Punkte
 innerhalb eines Kriteriums vergeben werden, legt der Bewertungsleitfaden fest (nicht Teil
 dieses Dokuments).

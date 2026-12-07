@@ -18,7 +18,7 @@ class ManageCliTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.folder = Path(self.tmp.name)
         self.db = self.folder / 'lab.db'
-        self.env = {'OPENAI_API_KEY': 'test-only', 'PM_MODEL': 'gpt-6-sol', 'PM_LAB_MATERIALS': ''}
+        self.env = {'OPENAI_API_KEY': 'test-only', 'PM_MODEL': 'gpt-6-sol', 'PM_LAB_MATERIALS': str(Path(__file__).with_name('legacy.json'))}
 
     def run_cli(self, *args):
         stdout, stderr = io.StringIO(), io.StringIO()
@@ -33,7 +33,7 @@ class ManageCliTests(unittest.TestCase):
 
     def _complete_session(self, token):
         now = [1000.0]
-        lab = Lab(self.db, clock=lambda: now[0], model='gpt-6-sol', api_key='test-only')
+        lab = Lab(self.db, materials=self.env['PM_LAB_MATERIALS'], clock=lambda: now[0], model='gpt-6-sol', api_key='test-only')
         try:
             lab.start(token, consent=True, pm_experience='wenig', ai_experience='oft')
             now[0] += 100
@@ -116,7 +116,7 @@ class ManageCliTests(unittest.TestCase):
         self.assertIn('nicht gefunden', err)
 
     def test_analyze_include_pilots_flag_enables_pilot_calibration(self):
-        lab = Lab(self.db, model='gpt-6-sol', api_key='test-only')
+        lab = Lab(self.db, materials=self.env['PM_LAB_MATERIALS'], model='gpt-6-sol', api_key='test-only')
         try:
             token = lab.create(group=1, pilot=True)['token']
         finally:
@@ -158,7 +158,7 @@ class ManageCliTests(unittest.TestCase):
         code, _, err = self.run_cli('delete', 'P001')
         self.assertNotEqual(code, 0)
         self.assertIn('--confirm', err)
-        lab = Lab(self.db, model='gpt-6-sol', api_key='test-only')
+        lab = Lab(self.db, materials=self.env['PM_LAB_MATERIALS'], model='gpt-6-sol', api_key='test-only')
         try:
             self.assertEqual([s['participant'] for s in lab.raw()], ['P001', 'P002'])
         finally:
@@ -168,7 +168,7 @@ class ManageCliTests(unittest.TestCase):
         code, out, err = self.run_cli('delete', 'P001', '--confirm')
         self.assertEqual(code, 0, err)
         self.assertIn('P001', out)
-        lab = Lab(self.db, model='gpt-6-sol', api_key='test-only')
+        lab = Lab(self.db, materials=self.env['PM_LAB_MATERIALS'], model='gpt-6-sol', api_key='test-only')
         try:
             self.assertEqual([s['participant'] for s in lab.raw()], ['P002'])
         finally:

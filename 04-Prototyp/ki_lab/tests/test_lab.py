@@ -12,7 +12,7 @@ class LabTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.now = 1000.0
         self.lab = Lab(Path(self.tmp.name) / 'lab.db', clock=lambda: self.now,
-                       model='test-snapshot', api_key='')
+                       model='test-snapshot', api_key='', materials=Path(__file__).with_name('legacy.json'))
         self.addCleanup(self.lab.close)
 
     def create(self, group=1):
@@ -315,6 +315,7 @@ class MaterialsTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.folder = Path(self.tmp.name)
         import json
+
         from lab import ROOT
         self.public = json.loads((ROOT / 'cases.json').read_text(encoding='utf-8'))
         private = json.loads(json.dumps(self.public))

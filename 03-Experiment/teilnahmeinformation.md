@@ -10,7 +10,7 @@
 
 **Studie:** Wie verändert KI-Assistenz die Arbeit im Projektmanagement? Projektgruppe 4, Modul IPM, Hochschule Bielefeld (HSBI), Wintersemester 2026/27.
 
-**Worum es geht.** Sie bearbeiten zwei kurze Planungsfälle: einen ohne und einen mit Hilfe einer KI. In jedem Fall erstellen Sie einen Basisplan und danach eine Risiko- und Änderungsanalyse. Je Fall haben Sie 25 Minuten. Mit Einführung, Übung, Pause und kurzer Reflexion dauert die Teilnahme etwa 70 Minuten. Fachwissen im Projektmanagement ist nicht nötig.
+**Worum es geht.** Sie bearbeiten zwei kurze Planungsfälle: einen ohne und einen mit Hilfe einer KI. Pro Fall wählen Sie innerhalb von acht Minuten bei sechs Fragen jeweils eine von vier Antworten. Jede richtige Antwort zählt einen Punkt. Nach beiden Runden sehen Sie Ihre Punkte und beantworten sechs Feedbackfragen. Planen Sie insgesamt etwa 18–20 Minuten ein. Fachwissen im Projektmanagement ist nicht nötig.
 
 **Wer teilnehmen kann.** Volljährige Personen, die gut Deutsch lesen und schreiben. Mitglieder der Projektgruppe nehmen nicht an der Studie teil.
 

@@ -4,7 +4,7 @@
 
 ## Regeln vor dem Schreiben
 
-- Zuerst bewerten beide Rater blind und unabhängig. Erst danach wird die Zuordnung (`private/key.json`) geöffnet und mit `analyze --ratings` zusammengeführt.
+- Kurztest separat auswerten. Nur vollständig abgegebene Paare für die Vergleiche verwenden.
 - Deskriptiv berichten: Median, Spannweite, Einzelpaare. Keine Signifikanz, keine Kausalaussage über KI allgemein.
 - Null- und Gegenbefunde stehen gleichrangig neben erwarteten Befunden.
 - Keine Rohdaten, keine Kennungen und keine wörtlichen Zitate aus Reflexionen ohne Freigabe der Person. Zitate nur anonym und gekürzt.
@@ -16,10 +16,10 @@
 
 ## 2. Methode
 
-- Design: Vergleich innerhalb der Person, vier Abläufe (siehe `03-Experiment/versuchsdesign.md`), Fälle A und B, 25 Minuten je Runde.
+- Design: Vergleich innerhalb der Person, vier Abläufe (siehe `03-Experiment/versuchsdesign.md`), Fälle A und B, 8 Minuten je Runde.
 - Teilnehmende: Anzahl (`participants`), Erfahrung (Kategorien), Abläufe je Gruppe.
 - KI: Endpunkt der Hochschule, angefragtes Modell, gemeldete Modelle (`models_returned`), ob es mehr als eines war (`model_varies`), Reasoning, Systemprompt (Prüfsumme aus dem Freeze).
-- Bewertung: Rubrik (`03-Experiment/bewertungsrubrik.md`), Ergebnis der Kalibrierung.
+- Bewertung: Automatischer Lösungsschlüssel, sechs Punkte je Runde.
 - Abweichungen vom Protokoll mit Datum.
 
 ## 3. Vollständigkeit und Ausfälle
@@ -44,17 +44,15 @@ Median der Differenz (`median_time_delta`): … s. Eine kürzere Zeit ist nur zu
 
 ## 5. Qualität
 
-Paare mit zwei vollständigen Bewertungen je Runde (`quality_pairs`), Mittel der beiden Rater:
+Vollständige Punktepaare (`quiz.pairs`) und Median der Differenz (`quiz.delta_stats`).
 
-| Teilnehmende | Plan manuell | Plan KI | Risiko manuell | Risiko KI | Fehler manuell | Fehler KI | mit Zeitablauf |
-|---|---:|---:|---:|---:|---:|---:|---|
-| … | … | … | … | … | … | … | … |
-
-Abweichung zwischen den Ratern (`rater_disagreements`): …
+| Person (anonym) | Manuell / 6 | KI / 6 | KI − manuell |
+|---|---:|---:|---:|
+| … | … | … | … |
 
 ## 6. Was die Personen beobachtet haben
 
-Anonymisierte, verdichtete Auswertung der fünf Reflexionsfragen: wofür Zeit gebraucht wurde, welche KI-Aussagen geprüft oder verworfen wurden, welche Entscheidungen bei Menschen bleiben, Belastung, Abweichungen. Erstentwurf der KI (`first_ai_draft`) und Endfassung vergleichen, wo es die Freigabe erlaubt.
+Antwortverteilung zu Zeit, Qualität, Belastung, Übernahme, Nutzen und Fehlerprüfung (`quiz.feedback`). KI-Nutzung und technische Ausfälle getrennt berichten.
 
 ## 7. Einordnung
 
@@ -66,7 +64,7 @@ Anonymisierte, verdichtete Auswertung der fünf Reflexionsfragen: wofür Zeit ge
 - Kleine Stichprobe (Ziel 12, mindestens 8), deskriptiv.
 - Synthetische Fälle; Gleichwertigkeit nur in Piloten geprüft.
 - Ein Modell an einem Endpunkt; kein datierter Snapshot (Entscheidung E01): Ein Modellwechsel hinter demselben Namen ist nicht auszuschließen.
-- 25 Minuten Zeitlimit; keine Übertragbarkeit auf lange Projekte ohne weitere Belege.
+- 8 Minuten Zeitlimit; keine Übertragbarkeit auf lange Projekte ohne weitere Belege.
 
 ## 9. Anhang
 

@@ -222,7 +222,7 @@ Arbeitsablauf.
 ### KI-Lab
 
 Ein eigener kleiner Server für den kontrollierten Vergleich: zwei Planungsfälle, einer ohne und
-einer mit KI-Hilfe, je 25 Minuten, mit Protokoll und Auswertung. Die Website startet ihn und
+einer mit KI-Hilfe, je sechs Auswahlfragen in acht Minuten, danach sechs Feedbackfragen und automatische Auswertung. Die Website startet ihn und
 bettet ihn ein. Das KI-Lab nutzt die OpenAI-kompatible Schnittstelle (über `OPENAI_BASE_URL`) und
 braucht nur die Python-Standardbibliothek. Mehr dazu in
 [`04-Prototyp/ki_lab`](04-Prototyp/ki_lab/README.md).

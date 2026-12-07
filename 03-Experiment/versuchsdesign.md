@@ -6,7 +6,7 @@
 
 Wie verändert KI-Assistenz Zeit, Qualität und menschliche Entscheidungen bei zwei Projektmanagement-Aufgaben?
 
-- **Aufgabe 1:** einen Basisplan erstellen.
+- **Aufgabe 1:** Abhängigkeiten, Ressourcen und Termine beurteilen.
 - **Aufgabe 2:** Risiken und eine Änderung analysieren.
 
 Untersucht wird die KI-Assistenz als Ganzes: Modell, Systemprompt (`04-Prototyp/ki_lab/prompt.txt`) und Oberfläche. Es geht nicht um „KI allgemein“.
@@ -36,9 +36,9 @@ So vergleicht jede Person sich selbst; das Team wird nicht in Leistungsgruppen g
 ## Gleiche Bedingungen
 
 - **Material:** Beide Fälle haben dasselbe Format: 9 Arbeitspakete, Tage T1–T20, sechs Ressourcen, ein Budget, ein Zieltermin, eine Änderung für Aufgabe 2 (`cases.json`). Die Fälle sind synthetisch und noch nicht auf gleiche Schwierigkeit geprüft (`notice` in `cases.json`); das prüfen die Piloten (#7).
-- **Zeit:** 25 Minuten je Runde für beide Aufgaben zusammen (`lab.LIMIT`). Die Zeit läuft ab dem Start; nach Ablauf zählt der letzte gespeicherte Stand als unvollständiges Ergebnis (`timed_out`).
+- **Zeit:** 8 Minuten je Runde für beide Blöcke zusammen (`lab.QUIZ_LIMIT`). Die Zeit läuft ab dem Start; nach Ablauf zählt der letzte gespeicherte Stand als unvollständiges Ergebnis (`timed_out`).
 - **Reihenfolge in einer Runde:**
-  1. Basisplan schreiben und sperren (`finish_plan`).
+  1. Drei Antworten auswählen und sperren (`finish_plan`).
   2. Erst danach erscheinen Änderung und Ausgangsplan (`visible_case`).
   3. Aufgabe 2 baut auf dem gelieferten Ausgangsplan auf, nicht auf dem eigenen Entwurf. So trägt sich ein Fehler aus Aufgabe 1 nicht weiter.
 - **KI:**
@@ -48,13 +48,13 @@ So vergleicht jede Person sich selbst; das Team wird nicht in Leistungsgruppen g
 - **Hilfsmittel:**
   - Keine externe Recherche; ein normaler Taschenrechner ist erlaubt (Text der Einwilligung).
   - **Entscheidung der Gruppe:** Papier für Notizen erlaubt?
-- **Ablauf, etwa 70 Minuten:**
+- **Ablauf, geschätzt 18–20 Minuten:**
   1. Einwilligung und Erfahrung (Kategorien `keine/wenig/viel` und `nie/selten/oft`)
   2. Übungsfall
   3. Runde 1
   4. kurze Pause
   5. Runde 2
-  6. Reflexion mit fünf Fragen (`Lab.reflect`)
+  6. Reflexion mit sechs Auswahlfragen (`Lab.reflect`)
 
 ## Störgrößen und wie das Design sie behandelt
 
@@ -72,17 +72,11 @@ So vergleicht jede Person sich selbst; das Team wird nicht in Leistungsgruppen g
 Festgelegt **vor** der Erhebung:
 
 1. **Zeit:** Sekunden vom Start bis zur Abgabe je Runde. Verglichen wird nur bei vollständigen Paaren (beide Runden abgegeben): Differenz KI minus manuell, Median über die Paare (`summarize`: `pairs`, `median_time_delta`).
-2. **Qualität des Basisplans:** 0–50 Punkte (Abhängigkeiten 20, Ressourcen 15, Meilensteine 15).
-3. **Qualität der Risiko- und Änderungsanalyse:** 0–50 Punkte (Risiken erkennen 20, Priorisieren 15, Maßnahmen 15).
-4. **Schwere Fehler:** Anzahl je Antwort, Definition in [`bewertungsrubrik.md`](bewertungsrubrik.md).
-5. **Ausfälle:**
-   - Zeitüberschreitungen (`timeouts`)
-   - fehlgeschlagene KI-Aufrufe (`ai_failed_or_unfinished_calls`)
-   - unvollständige Teilnahmen (`incomplete_participants`)
-   Alle drei werden getrennt berichtet, nicht still entfernt.
-6. **Reflexion:** fünf offene Antworten zu Zeit, Prüfung von KI-Aussagen, Entscheidungen bei Menschen, Belastung und Abweichungen.
+2. **Entscheidungsqualität:** Sechs Einfachauswahlfragen mit je vier Optionen. Pro Treffer ein Punkt. Fehlende Antworten bei Ablauf gesondert zählen. Nur vollständig abgegebene Paare vergleichen (`quiz.pairs`).
+3. **Ausfälle:** Zeitabläufe, unvollständige Sitzungen und fehlgeschlagene KI-Aufrufe getrennt berichten.
+4. **Feedback:** Sechs Auswahlfragen zu Zeit, Qualität, Belastung, Übernahme, Nutzen und Fehlerprüfung. Tatsächliche KI-Aufrufe separat auswerten. Die Anzeige der Punkte vor dem Feedback kann die Selbsteinschätzung beeinflussen.
 
-Bewertet wird blind: Die Rater sehen nur `rating_id`, Fall, Plan und Risiken (`export_bundle`). Bedingung und Person stehen nur im privaten Schlüssel.
+Der Kurztest misst Entscheidungen anhand vorgegebener Optionen. Aussagen über die eigenständige Erstellung vollständiger Pläne erfordern eine eigene Untersuchung.
 
 ## Stichprobe und was sie trägt
 
@@ -102,5 +96,5 @@ Bewertet wird blind: Die Rater sehen nur `rating_id`, Fall, Plan und Risiken (`e
 
 - Bestätigung der Punkte „Entscheidung der Gruppe“ oben (#1, #5).
 - Private formale Fallvarianten mit Referenzlösungen (#6).
-- Piloten und Raterkalibrierung (#7), siehe [`pilot-checkliste.md`](pilot-checkliste.md).
+- Piloten und Prüfung des Lösungsschlüssels (#7), siehe [`pilot-checkliste.md`](pilot-checkliste.md).
 - **Einwilligungstext:** Er nennt „OpenAI“ als Empfänger. Die Daten gehen aber an den Dienst in `OPENAI_BASE_URL` (Endpunkt der Hochschule), und der Text muss das genau benennen. Kontakt und Löschfrist ergänzen (#8).

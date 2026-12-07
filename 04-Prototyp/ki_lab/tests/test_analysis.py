@@ -9,7 +9,7 @@ from lab import Lab
 class AnalysisTests(unittest.TestCase):
     def test_blinded_export_hides_condition_and_pilot_excluded(self):
         with tempfile.TemporaryDirectory() as folder:
-            lab = Lab(Path(folder) / 'db')
+            lab = Lab(Path(folder) / 'db', materials=Path(__file__).with_name('legacy.json'))
             try:
                 token = lab.create(group=1)['token']
                 lab.start(token, True, 'wenig', 'oft')

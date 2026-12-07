@@ -10,10 +10,12 @@ from lab import Lab
 from server import make_server
 
 
-class HttpTests(unittest.TestCase):
+class HttpServerCase(unittest.TestCase):
+    materials = ""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.lab = Lab(Path(self.tmp.name) / 'db', api_key='')
+        self.lab = Lab(Path(self.tmp.name) / 'db', api_key='', materials=self.materials)
         self.server = make_server(self.lab, port=0)
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -39,6 +41,27 @@ class HttpTests(unittest.TestCase):
                 return response.status, response.read()
         except urllib.error.HTTPError as error:
             return error.code, error.read()
+
+class QuizHttpTests(HttpServerCase):
+    def test_new_pilot_uses_quiz_and_hides_answers(self):
+        token = json.loads(self.request('/api/pilot', {'group': 1})[1])['token']
+        status, body = self.request('/api/start', {
+            'consent': True, 'pm_experience': 'wenig', 'ai_experience': 'oft'}, token)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['config']['limit_seconds'], 480)
+        self.assertNotIn('correct', body.decode())
+        self.assertEqual(self.request('/api/ai', {'question': 'Hilfe'}, token)[0], 403)
+        incomplete = {'plan': '[1,null,0]', 'risks': ''}
+        self.assertEqual(self.request('/api/plan', incomplete, token)[0], 400)
+        draft = {'plan': '[1,2,0]', 'risks': ''}
+        self.assertEqual(self.request('/api/plan', draft, token)[0], 200)
+        self.assertEqual(self.request('/api/save', incomplete, token)[0], 409)
+        self.assertEqual(self.request('/api/submit', dict(draft, risks='[3,1,2]'), token)[0], 200)
+        self.assertNotIn('scores', json.loads(self.request('/api/export', token=token)[1]))
+
+
+class HttpTests(HttpServerCase):
+    materials = Path(__file__).with_name('legacy.json')
 
     def test_participant_flow_and_download(self):
         status, body = self.request('/api/pilot', {'group': 1, 'pilot': False})

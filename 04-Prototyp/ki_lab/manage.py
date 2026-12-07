@@ -92,10 +92,12 @@ def main(argv=None):
             bundle = export_bundle(lab.raw(), args.include_pilots)
             write_json(destination / 'private' / 'raw.json', bundle['raw'])
             write_json(destination / 'private' / 'key.json', bundle['key'])
+            write_json(destination / 'private' / 'quiz.json',
+                       summarize(bundle['raw'], include_pilots=args.include_pilots)['quiz'])
             for rater in ('R1', 'R2'):
                 write_json(destination / rater / 'answers.json', bundle['blinded'])
                 write_json(destination / rater / 'ratings.json', [r for r in bundle['ratings_template'] if r['rater']==rater])
-            print(f'{len(bundle["blinded"])} Ergebnisse exportiert. Nur R1 bzw. R2 an die Bewertenden geben.')
+            print(f'Kurztest in private/quiz.json. {len(bundle["blinded"])} Freitextantworten für R1 und R2.')
         elif args.command == 'analyze':
             ratings = load_ratings(args.ratings) if args.ratings else None
             report = summarize(lab.raw(), ratings, include_pilots=args.include_pilots)
@@ -104,7 +106,8 @@ def main(argv=None):
             not_started = len(report['not_started_participants'])
             extra = f' ({report["invited"]} eingeladen, {not_started} nicht gestartet)' if not_started else ''
             pairs_n = report['complete_pairs']
-            qpairs_n = len(report['quality_pairs'])
+            quiz_run = bool(report['quiz']['rounds'])
+            qpairs_n = len(report['quiz']['pairs'] if quiz_run else report['quality_pairs'])
             pairs_label = 'vollständiges Zeitpaar' if pairs_n == 1 else 'vollständige Zeitpaare'
             qpairs_label = 'Qualitätspaar' if qpairs_n == 1 else 'Qualitätspaare'
             print(

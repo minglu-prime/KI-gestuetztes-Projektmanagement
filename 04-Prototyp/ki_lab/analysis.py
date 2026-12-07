@@ -1,6 +1,8 @@
 """Anonymous rating packets and descriptive paired analysis; no invented observations."""
 import statistics
 
+import quiz
+
 CAPS = {'dependencies': 20, 'resources': 15, 'milestones': 15,
         'risk_identification': 20, 'prioritization': 15, 'measures': 15}
 QUALITY_KEYS = ('total', 'plan', 'risk', 'errors')
@@ -33,9 +35,11 @@ def export_bundle(records, include_pilots=False):
             if r['status'] not in ('submitted', 'timed_out'):
                 continue
             rid = r['rating_id']
-            blinded.append({'rating_id': rid, 'case_id': r['case_id'], **r['final']})
             key.append({'rating_id': rid, 'participant': s['participant'], 'condition': r['condition'],
                         'case_id': r['case_id'], 'group': s['group'], 'status': r['status']})
+            if 'survey' in s.get('materials', {}):
+                continue
+            blinded.append({'rating_id': rid, 'case_id': r['case_id'], **r['final']})
             for rater in ('R1', 'R2'):
                 templates.append({'rating_id': rid, 'rater': rater, **{k: None for k in CAPS},
                                   'severe_errors': None, 'notes': ''})
@@ -45,16 +49,26 @@ def export_bundle(records, include_pilots=False):
 
 def summarize(records, ratings=None, include_pilots=False):
     selected = [s for s in records if include_pilots or not s['pilot']]
+    quizzes = [s for s in selected if 'survey' in s.get('materials', {})]
+    if quizzes and len(quizzes) != len(selected):
+        legacy = [s for s in selected if 'survey' not in s.get('materials', {})]
+        report = summarize(quizzes, include_pilots=include_pilots)
+        report['legacy'] = summarize(legacy, ratings, include_pilots)
+        report['warnings'].append('Freitextdaten separat unter legacy ausgewertet.')
+        report['warnings'].extend(report['legacy']['warnings'])
+        return report
     not_started = [s['participant'] for s in selected if not _started(s)]
     started = [s for s in selected if _started(s)]
     seen, grades = set(), {}
-    valid_ids = {r['rating_id'] for s in started for r in s['rounds']
+    valid_ids = {r['rating_id'] for s in started if 'survey' not in s.get('materials', {}) for r in s['rounds']
                  if r['status'] in ('submitted', 'timed_out')}
     for row in ratings or []:
         if (
             not isinstance(row, dict)
             or not isinstance(row.get('rating_id'), str)
             or not isinstance(row.get('rater'), str)
+            or not row['rating_id'].strip()
+            or not row['rater'].strip()
         ):
             raise ValueError('Ungültige Bewertungszeile: rating_id und rater erforderlich.')
         key = (row['rating_id'], row['rater'])
@@ -175,7 +189,34 @@ def summarize(records, ratings=None, include_pilots=False):
     models = sorted({c['model_returned'] for s in started for r in s['rounds'] for c in r['ai_calls']
                      if c['status'] == 'completed' and c.get('model_returned')})
     time_deltas = [p['time_delta_ai_minus_manual'] for p in pairs]
-    return {'includes_pilots': bool(include_pilots),
+    quiz_pairs, results, feedback = [], [], []
+    errors = {}
+    for session in quizzes:
+        points = {}
+        for row in session['rounds']:
+            if row['final'] is None:
+                continue
+            grade = quiz.score(session, row)
+            results.append({'participant': session['participant'], 'case_id': row['case_id'],
+                            'condition': row['condition'], 'status': row['status'],
+                            'seconds': row['ended_at'] - row['started_at'],
+                            'calls': len(row['ai_calls']),
+                            'replies': sum(c['status'] == 'completed' for c in row['ai_calls']),
+                            'accuracy': grade['points'] / len(quiz.CATEGORIES), **grade})
+            if row['status'] == 'submitted':
+                points[row['condition']] = grade['points']
+                counts = errors.setdefault(row['condition'], dict.fromkeys(quiz.CATEGORIES, 0))
+                for category, hit in grade['correct'].items():
+                    counts[category] += int(not hit)
+        if len(points) == 2:
+            quiz_pairs.append({'participant': session['participant'], **points,
+                               'delta_ai_minus_manual': points['ai'] - points['manual']})
+        if session['reflection']:
+            feedback.append({'participant': session['participant'], 'answers': session['reflection']})
+    return {'quiz': {'rounds': results, 'pairs': quiz_pairs, 'feedback': feedback,
+                     'errors_submitted': errors,
+                     'delta_stats': _stats([q['delta_ai_minus_manual'] for q in quiz_pairs])},
+            'includes_pilots': bool(include_pilots),
             'invited': len(selected), 'participants': len(started),
             'not_started_participants': not_started,
             'complete_pairs': len(pairs), 'pairs': pairs,
@@ -190,4 +231,4 @@ def summarize(records, ratings=None, include_pilots=False):
             'warnings': warnings,
             'by_case': by_case, 'by_experience': by_experience,
             'observations': observations,
-            'interpretation': 'Deskriptiv, keine Signifikanz- oder Kausalaussage. Zeitvergleich nur für vollständig abgegebene Paare; Ausfälle separat berichten. Qualität benötigt zwei vollständige unabhängige Bewertungen.'}
+            'interpretation': 'Deskriptiv, keine Signifikanz- oder Kausalaussage. Zeitvergleich nur für vollständig abgegebene Paare; Ausfälle separat berichten. Kurztest separat (0–6 Punkte). Freitext benötigt zwei unabhängige Bewertungen.'}
