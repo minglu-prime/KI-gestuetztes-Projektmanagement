@@ -12,10 +12,13 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import quiz
+
 ROOT = Path(__file__).resolve().parent
 SEQUENCES = {1: [('A', 'manual'), ('B', 'ai')], 2: [('B', 'ai'), ('A', 'manual')],
              3: [('B', 'manual'), ('A', 'ai')], 4: [('A', 'ai'), ('B', 'manual')]}
 LIMIT = 25 * 60
+QUIZ_LIMIT = 8 * 60
 _LEGACY_LIMIT = 25 * 60  # Historical limit for sessions saved without limit_seconds.
 
 
@@ -58,6 +61,11 @@ def load_materials(source):
         problems.append('Übung (practice) fehlt')
     if problems:
         raise Problem(f'Fallmaterial ungültig: {path.name}: ' + '; '.join(problems) + '.')
+    if 'survey' in materials or any('questions' in c for c in cases.values()):
+        try:
+            quiz.validate(materials)
+        except ValueError as exc:
+            raise Problem(f'Fallmaterial ungültig: {exc}') from exc
     return materials, 'privat' if source else 'öffentlich'
 
 
@@ -129,6 +137,8 @@ class Lab:
             self.db.close()
             raise
         self.prompt = (ROOT / 'prompt.txt').read_text(encoding='utf-8')
+        if 'survey' in self.materials:
+            self.prompt += '\nBegründe deine Einschätzung zu den sichtbaren Auswahlfragen kurz. Auswahlindizes beginnen bei 0.'
 
     def close(self):
         self.db.close()
@@ -139,7 +149,8 @@ class Lab:
                 'prompt_sha256': hashlib.sha256(self.prompt.encode()).hexdigest(),
                 'model': self.model, 'api': responses_url(),
                 'max_output_tokens': MAX_OUTPUT_TOKENS, 'reasoning_effort': reasoning_effort(),
-                'limit_seconds': LIMIT, 'protocol_version': '1.0'}
+                'limit_seconds': QUIZ_LIMIT if 'survey' in self.materials else LIMIT,
+                'protocol_version': 'quiz-1' if 'survey' in self.materials else '1.0'}
 
     def freeze(self, attestation):
         # Study rule of 21.11.2026: no dated snapshot needed. The model name is frozen with the
@@ -216,6 +227,9 @@ class Lab:
             result = {k: copy.deepcopy(v) for k, v in state.items() if k not in ('materials', 'prompt')}
             result['case'] = self.visible_case(state, active) if active else None
             result['practice'] = state['materials']['practice']
+            if 'survey' in state['materials'] and all(r['final'] is not None for r in state['rounds']):
+                result['scores'] = [quiz.score(state, r) for r in state['rounds']]
+                result['survey'] = state['materials']['survey']
             result['remaining_seconds'] = (
                 max(0, int(_round_deadline(state, active) - self.clock())) if active else 0
             )
@@ -228,6 +242,11 @@ class Lab:
         if current['stage'] == 'plan':
             case.pop('reference_plan')
             case.pop('change')
+        if 'questions' in case:
+            items = case['questions'][:3] if current['stage'] == 'plan' else case['questions'][3:]
+            for item in items:
+                del item['correct']
+            case['questions'] = items
         return case
 
     def _match(self, r, expected):
@@ -278,14 +297,19 @@ class Lab:
             state = self._load(token)
             r = self._active(state)
             self._match(r, expected)
-            self._stage_draft(r, draft)
+            self._stage_draft(state, r, draft)
             if r['draft'] != draft:
                 r['draft'] = draft
                 r['revisions'].append({'at': self.clock(), 'draft': copy.deepcopy(draft)})
                 self._put(token, state)
             return {'saved_at': self.clock()}
 
-    def _stage_draft(self, r, draft):
+    def _stage_draft(self, state, r, draft, complete=False):
+        if 'survey' in state['materials']:
+            try:
+                quiz.choices(draft[r['stage']], complete)
+            except ValueError as exc:
+                raise Problem(str(exc)) from exc
         if r['stage'] == 'plan' and draft['risks'].strip():
             raise Problem('Risikoaufgabe erst nach Abschluss des Basisplans.', 409)
         if r['stage'] == 'risks' and draft['plan'] != r['draft']['plan']:
@@ -301,7 +325,7 @@ class Lab:
             self._match(r, expected)
             if r['stage'] != 'plan':
                 raise Problem('Basisplan bereits abgeschlossen.', 409)
-            self._stage_draft(r, draft)
+            self._stage_draft(state, r, draft, complete=True)
             r.update(draft=draft, stage='risks', plan_locked_at=self.clock())
             state['events'].append({'at': self.clock(), 'type': 'plan_locked', 'case_id': r['case_id']})
             self._put(token, state)
@@ -317,7 +341,7 @@ class Lab:
             self._match(r, expected)
             if r['stage'] != 'risks':
                 raise Problem('Zuerst Basisplan abschließen, dann Risikoaufgabe bearbeiten.', 409)
-            self._stage_draft(r, draft)
+            self._stage_draft(state, r, draft, complete=True)
             r.update(draft=draft, final=copy.deepcopy(draft), status='submitted', ended_at=self.clock())
             state['events'].append({'at': self.clock(), 'type': 'submitted', 'case_id': r['case_id']})
             self._put(token, state)
@@ -331,6 +355,11 @@ class Lab:
             state = self._load(token)
             if any(r['status'] in ('ready', 'active') for r in state['rounds']):
                 raise Problem('Reflexion erst nach beiden Runden.', 409)
+            if 'survey' in state['materials']:
+                survey = state['materials']['survey']
+                if any(k not in survey or v not in ['', *survey[k][1]] for k, v in payload.items()):
+                    raise Problem('Ungültige Auswahl im Fragebogen.')
+                allowed = survey
             state['reflection'] = {k: payload.get(k, '') for k in allowed}
             state['reflection_at'] = self.clock()
             self._put(token, state)
@@ -372,11 +401,15 @@ class Lab:
         try:
             if not self.api_key or not state['config']['model']:
                 raise Problem('KI nicht konfiguriert. Studienleitung muss API-Key und Modell setzen.', 503)
-            result = call_model(self.api_key, state['config']['model'], messages)
+            try:
+                result = call_model(self.api_key, state['config']['model'], messages)
+            except Problem:
+                raise
+            except Exception as exc:
+                # Keep provider details out of the participant view and persistent records.
+                raise Problem('Unerwarteter KI-Fehler. Anfrage protokolliert, keine Ersatzantwort.', 502) from exc
         except Problem as exc:
             failure = exc
-        except Exception:
-            failure = Problem('Unerwarteter KI-Fehler. Anfrage protokolliert, keine Ersatzantwort.', 502)
         with self.lock:
             state = self._load(token)
             r = next(x for x in state['rounds'] if x['case_id'] == case_id)

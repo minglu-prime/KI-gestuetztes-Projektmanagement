@@ -11,7 +11,7 @@ from pm_agent.ui import ai_service, as_text, heading
 st.header("KI-Lab")
 st.caption(
     "Kontrollierter Vergleich: zwei Planungsfälle, einer ohne und einer mit KI-Hilfe, je "
-    "25 Minuten, mit Protokoll. Das Lab ist ein eigenes Programm (04-Prototyp/ki_lab) und wird "
+    "8 Minuten, mit Protokoll. Das Lab ist ein eigenes Programm (04-Prototyp/ki_lab) und wird "
     "hier eingebettet."
 )
 
@@ -33,7 +33,7 @@ if status is None:
         heading("science", "Eine Sitzung im KI-Lab")
         st.markdown(
             """
-1. Du bearbeitest zwei Planungsfälle, jeden höchstens 25 Minuten.
+1. Du bearbeitest zwei Planungsfälle mit je sechs Auswahlfragen, jeden höchstens 8 Minuten.
 2. Einen ohne KI-Hilfe, einen mit: Dort beantwortet ein Sprachmodell deine Fragen zum Fall.
 3. Das Lab protokolliert die Sitzung für die Auswertung.
 """

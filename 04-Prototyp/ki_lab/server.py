@@ -66,7 +66,9 @@ def make_server(lab, port=8874, frame_ancestors=()):
                     self.send(200, (ROOT / 'web' / name).read_bytes(), mime + '; charset=utf-8')
                 elif path == '/api/health':
                     self.send(200, {'ok': True, 'ai_configured': bool(lab.api_key and lab.model),
-                                    'model': lab.model, 'case_version': lab.materials['version']})
+                                    'model': lab.model, 'case_version': lab.materials['version'],
+                                    'protocol_version': lab.config()['protocol_version'],
+                                    'limit_seconds': lab.config()['limit_seconds']})
                 elif path in ('/api/session', '/api/export'):
                     self.send(200, lab.view(self.token()))
                 else:

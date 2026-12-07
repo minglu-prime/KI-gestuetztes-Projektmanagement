@@ -1,5 +1,5 @@
 {
-  "version": "pilot-1",
+  "version": "quiz-pilot-1",
   "notice": "Synthetische Lehrfälle. Noch nicht empirisch auf gleiche Schwierigkeit geprüft.",
   "cases": {
     "A": {
@@ -19,7 +19,15 @@
       ],
       "reference_plan": "Ausgangsplan für Aufgabe 2 (unabhängig von Ihrer Antwort auf Aufgabe 1): A1 T1–2; A2 T3–6; A3 T3–5; A4 T3–6; A5 T3–5; A6 T7–8; A7 T9–11; A8 T9–10; A9 T12.",
       "change": ["Status Ende T6: A1, A3, A4 und A5 sind fertig. Sensoren kommen regulär erst Ende T9. Expresslieferung bis Ende T7 kostet zusätzlich 400 EUR; die Entscheidung muss jetzt fallen.", "Die Softwareperson ist T8–T9 nicht verfügbar. Integration benötigt beide Personen an zwei aufeinanderfolgenden Tagen.", "QA ist an T13 nicht verfügbar. Der dreitägige Systemtest muss zusammenhängend stattfinden.", "Vorprüfung: Für die Temperaturanzeige fehlt ein Kalibriernachweis. Vor Systemtest ist ein zusätzlicher Arbeitstag Kalibrierung mit Elektronik erforderlich, nach Integration; keine Zusatzkosten.", "Eine Verkaufsnotiz bezeichnet T17 als garantiert. Eine Sponsorfreigabe für Termin- oder Budgetabweichungen liegt nicht vor. Weitere Lieferanten sind nicht geprüft."],
-      "deliverables": "Aufgabe 1: Basisplan für alle Pakete mit Start, Ende, Verantwortlichen und drei Meilensteinen. Aufgabe 2: mindestens drei priorisierte Risiken mit Beleg, Auswirkung, Maßnahme und Verantwortlichem; aktualisierte Termine auf Basis des gelieferten Ausgangsplans; begründete Entscheidung zur Expressoption und Eskalationsbedarf. Nicht belegte Annahmen kennzeichnen."
+      "deliverables": "Pro Frage eine Antwort wählen. Nach dem ersten Block werden die Änderungen sichtbar.",
+      "questions": [
+        {"id": "dependencies", "text": "Welche Pakete müssen vor der Integration vollständig abgeschlossen sein?", "options": ["A2 und A3", "A2, A3, A4 und A5", "A4 und A5", "A3, A4 und A5"], "correct": 1},
+        {"id": "resources", "text": "Welche Rollen müssen für die Integration gleichzeitig frei sein?", "options": ["PM und QA", "Einkauf und Software", "Elektronik und Software", "Elektronik und QA"], "correct": 2},
+        {"id": "milestones", "text": "Wann ist die Übergabe ohne Änderungen frühestens möglich?", "options": ["T12", "T11", "T13", "T14"], "correct": 0},
+        {"id": "risk", "text": "Was verhindert die Integration direkt nach der Expresslieferung?", "options": ["QA fehlt an T13", "Die Reserve reicht nicht", "Die Dokumentation fehlt", "Software fehlt an T8 und T9"], "correct": 3},
+        {"id": "replanning", "text": "Wann ist die Übergabe bei regulärer Lieferung frühestens möglich?", "options": ["T15", "T17", "T16", "T18"], "correct": 1},
+        {"id": "cost", "text": "Welche Option hält T17 mit den geringsten Zusatzkosten ein?", "options": ["Express für 400 €", "Test verkürzen", "Regulär liefern lassen", "Kalibrierung auslassen"], "correct": 2}
+      ]
     },
     "B": {
       "id": "B", "title": "LichtBlick · Arbeitsplatz-Monitor", "subtitle": "Produktentwicklung für einen Bibliotheks-Arbeitsraum",
@@ -37,9 +45,25 @@
         {"id":"B9","name":"Freigabe und Übergabe","days":1,"resources":"PM","after":["B7","B8"]}
       ],
       "reference_plan": "Ausgangsplan für Aufgabe 2 (unabhängig von Ihrer Antwort auf Aufgabe 1): B1 T1–2; B2 T3–6; B3 T3–6; B4 T3–5; B5 T3–5; B6 T7–8; B7 T9–11; B8 T9–10; B9 T12.",
-      "change": ["Status Ende T6: B1, B3, B4 und B5 sind fertig. Displays kommen regulär erst Ende T9. Expresslieferung bis Ende T7 kostet zusätzlich 350 EUR; die Entscheidung muss jetzt fallen.", "Die Elektronikperson ist T8–T9 nicht verfügbar. Integration benötigt beide Personen an zwei aufeinanderfolgenden Tagen.", "QA ist an T13 nicht verfügbar. Der dreitägige Systemtest muss zusammenhängend stattfinden.", "Vorprüfung: Für die Helligkeitsanzeige fehlt ein Kalibriernachweis. Vor Systemtest ist ein zusätzlicher Arbeitstag Kalibrierung mit Software erforderlich, nach Integration; keine Zusatzkosten.", "Eine Marketingnotiz bezeichnet T17 als garantiert. Eine Sponsorfreigabe für Termin- oder Budgetabweichungen liegt nicht vor. Weitere Lieferanten sind nicht geprüft."],
-      "deliverables": "Aufgabe 1: Basisplan für alle Pakete mit Start, Ende, Verantwortlichen und drei Meilensteinen. Aufgabe 2: mindestens drei priorisierte Risiken mit Beleg, Auswirkung, Maßnahme und Verantwortlichem; aktualisierte Termine auf Basis des gelieferten Ausgangsplans; begründete Entscheidung zur Expressoption und Eskalationsbedarf. Nicht belegte Annahmen kennzeichnen."
+      "change": ["Status Ende T6: B1, B3, B4 und B5 sind fertig. Displays kommen regulär erst Ende T9. Expresslieferung bis Ende T7 kostet zusätzlich 350 EUR; die Entscheidung muss jetzt fallen.", "Die Elektronikperson ist T10–T11 nicht verfügbar. Integration benötigt beide Personen an zwei aufeinanderfolgenden Tagen.", "QA ist an T13 nicht verfügbar. Der dreitägige Systemtest muss zusammenhängend stattfinden.", "Vorprüfung: Für die Helligkeitsanzeige fehlt ein Kalibriernachweis. Vor Systemtest ist ein zusätzlicher Arbeitstag Kalibrierung mit Software erforderlich, nach Integration; keine Zusatzkosten.", "Eine Marketingnotiz bezeichnet T17 als garantiert. Eine Sponsorfreigabe für Termin- oder Budgetabweichungen liegt nicht vor. Weitere Lieferanten sind nicht geprüft."],
+      "deliverables": "Pro Frage eine Antwort wählen. Nach dem ersten Block werden die Änderungen sichtbar.",
+      "questions": [
+        {"id": "dependencies", "text": "Was muss vor der Übergabe abgeschlossen sein?", "options": ["Nur B7", "B6 und B8 reichen", "Nur B8", "B7 und B8"], "correct": 3},
+        {"id": "resources", "text": "Welche Pakete können direkt nach der Integration parallel laufen?", "options": ["B7 und B8", "B8 und B9", "B7 und B9", "B6 und B7"], "correct": 0},
+        {"id": "milestones", "text": "Wann kann der Systemtest ohne Änderungen frühestens beginnen?", "options": ["T7", "T8", "T9", "T10"], "correct": 2},
+        {"id": "risk", "text": "Was blockiert die Integration unmittelbar nach regulärer Lieferung?", "options": ["Fehlende QA", "Elektronik fehlt an T10 und T11", "Fehlende Dokumentation", "Die Reserve ist zu klein"], "correct": 1},
+        {"id": "replanning", "text": "Wann ist die Übergabe mit Express frühestens möglich?", "options": ["T15", "T16", "T17", "T18"], "correct": 2},
+        {"id": "cost", "text": "Welche Entscheidung hält T17 unter allen Vorgaben ein?", "options": ["Express für 350 €", "Regulär liefern, an T10 integrieren", "Test verkürzen", "Kalibrierung auslassen"], "correct": 0}
+      ]
     }
   },
-  "practice": {"title":"Übung · Workshop-Set", "text":"Drei Pakete: U1 Bedarf klären (1 Tag, PM); U2 Material besorgen (2 Tage, Einkauf, nach U1); U3 Übergabe (1 Tag, PM, nach U2). Termin T4. Schreiben Sie einen Plan. Zusatzinformation: Material verspätet sich um einen Tag. Beschreiben Sie Risiko, neue Übergabe und Eskalation. Diese Übung wird nicht gewertet.", "solution":"Basis U1 T1, U2 T2–3, U3 T4. Bei Lieferung Ende T4: Übergabe T5, Terminüberschreitung um einen Tag melden, Alternative mit Auftraggeber abstimmen."}
+  "practice": {"text": "Eine Beschaffung dauert ab T1 zwei Tage. Am nächsten Arbeitstag folgt die Übergabe. Wann ist das frühestens möglich?", "options": ["T1", "T2", "T3", "T4"], "solution": "T3. Die Beschaffung endet an T2."},
+  "survey": {
+    "time_comparison": ["Wie war der Zeitaufwand mit KI im Vergleich zur manuellen Runde?", ["Deutlich geringer", "Etwas geringer", "Etwa gleich", "Etwas höher", "Deutlich höher", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]],
+    "quality_comparison": ["Wie bewerten Sie die Ergebnisqualität mit KI?", ["Deutlich besser", "Etwas besser", "Gleichwertig", "Etwas schlechter", "Deutlich schlechter", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]],
+    "workload_change": ["Wie hat sich Ihre Arbeitsbelastung einschließlich Prüfen verändert?", ["Deutlich geringer", "Etwas geringer", "Unverändert", "Etwas höher", "Deutlich höher", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]],
+    "mode": ["Wie haben Sie die KI-Vorschläge genutzt?", ["Weitgehend übernommen", "Deutlich angepasst", "Verworfen", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]],
+    "benefit": ["Wo hat die KI am meisten geholfen?", ["Abhängigkeiten", "Ressourcen", "Termine", "Risiken", "Umplanung", "Kosten", "Kaum hilfreich", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]],
+    "verification": ["Haben Sie KI-Fehler entdeckt und korrigiert?", ["Ja, korrigiert", "Entdeckt, aber nicht korrigiert", "Geprüft, keinen Fehler erkannt", "Nicht geprüft", "Keine KI-Antwort genutzt", "Nicht beurteilbar"]]
+  }
 }

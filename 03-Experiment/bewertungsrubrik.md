@@ -1,4 +1,10 @@
-# Bewertungsrubrik (Entwurf zu Issue #7)
+# Kurztest – Bewertung
+
+Je eine Frage zu Abhängigkeiten, Ressourcen, Terminen, Risiken, Neuplanung und Kosten. Jede richtige Auswahl zählt einen Punkt. Falsche oder offene Antworten zählen null. Nach Zeitablauf wird die letzte Speicherung als unvollständig gewertet. Zeit- und Punktepaare erfordern zwei abgegebene Runden. Feedback fließt nicht in die Punkte ein.
+
+## Frühere Freitextstudie
+
+## Bewertungsrubrik (Entwurf zu Issue #7)
 
 > **Entwurf, von der Gruppe zu bestätigen.** Die Kriterien und Höchstpunkte sind die der Auswertung (`analysis.CAPS`); die Ankerbeschreibungen sind ein Vorschlag und werden in der Kalibrierung geschärft ([`pilot-checkliste.md`](pilot-checkliste.md)). Fachliche Referenzlösungen der formalen Fälle bleiben privat (#6).
 

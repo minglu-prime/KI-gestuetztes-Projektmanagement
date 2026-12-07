@@ -30,11 +30,11 @@
 
 1. Begrüßung, Teilnahmeinformation aushändigen oder zeigen, Fragen beantworten.
 2. Einwilligung im Lab. Erfahrung auswählen.
-3. Übungsfall (nicht gewertet): Oberfläche, Speichern, Sperren des Basisplans, KI-Feld zeigen. **Keine Hinweise zu Inhalten der Fälle.**
+3. Übungsfall (nicht gewertet): Oberfläche, Speichern, Sperren der ersten drei Antworten, KI-Feld zeigen. **Keine Hinweise zu Inhalten der Fälle.**
 4. Runde 1 nach Einladung. Die Leitung greift nur bei technischen Problemen ein.
 5. Kurze Pause; kein Gespräch über die Fälle.
 6. Runde 2.
-7. Reflexion. Hinweis auf Kontakt und Löschfrist.
+7. Sechs Feedbackfragen und Anzeige beider Punktzahlen. Hinweis auf Kontakt und Löschfrist.
 
 Erlaubt: normaler Taschenrechner, [Notizpapier: laut Beschluss V3]. Nicht erlaubt: externe Recherche, andere KI-Werkzeuge, ein zweiter Browser-Tab.
 

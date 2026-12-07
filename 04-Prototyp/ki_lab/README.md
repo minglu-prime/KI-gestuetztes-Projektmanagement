@@ -1,8 +1,14 @@
 # KI-Lab
 
 Lokaler Studienserver für den kontrollierten Vergleich: zwei Planungsfälle, einer ohne und einer
-mit KI-Hilfe, je 25 Minuten, mit Protokoll und Auswertung. Der Code stammt aus Pull Request 12
+mit KI-Hilfe, je acht Minuten für sechs Auswahlfragen, danach sechs Feedbackfragen. Der Code stammt aus Pull Request 12
 (`feat/pm-experiment-lab`) und braucht nur die Python-Standardbibliothek (Python 3.11+).
+
+## Kurztest
+
+Je Block drei Fragen mit je einer richtigen Antwort aus vier Optionen. Nach dem Sperren des ersten Blocks erscheinen die Änderungen. Beide Blöcke teilen ein Zeitlimit. Die Punktzahlen erscheinen nach Runde zwei. Für neue private Fälle die Struktur von cases.json inklusive questions, survey und Übung übernehmen. correct ist der nullbasierte Index der richtigen Option. Lösungen bleiben serverseitig. Private Materialien vor der Freigabe prüfen.
+
+Mit `python manage.py analyze --out private/report.json` die automatischen Ergebnisse unter `quiz` lesen. Der Export enthält `private/quiz.json`. Die alten Bewertungsdateien R1 und R2 gelten nur für Freitextfälle. Frühere Sitzungen behalten ihr gespeichertes Format. Für die formale Kurzstudie eine eigene Datenbank verwenden und die Konfiguration nach dem Pilot neu einfrieren.
 
 ## Starten
 
@@ -39,8 +45,8 @@ Prüfsumme und Quelle (`öffentlich`/`privat`) fest, nicht den Pfad.
 
 Studienleitung (Einladungen, Export, Auswertung, Löschung): `python manage.py --help`.
 
-- Auswertung mit getrennten Bewertungsdateien: `python manage.py analyze --ratings R1/ratings.json R2/ratings.json --out private/report.json` (`--ratings` ist auch mehrfach nutzbar). Fehlt eine zweite Bewertung, meldet die Auswertung dies ausdrücklich (`single_rater_ratings`, `warnings`).
-- Raterkalibrierung auf Pilot-Sitzungen: `python manage.py analyze --include-pilots --ratings R1/ratings.json R2/ratings.json --out private/pilot-report.json` (ohne `--include-pilots` bleiben Piloten ausgeschlossen).
+- Freitext-Altdaten – Auswertung mit getrennten Bewertungsdateien: `python manage.py analyze --ratings R1/ratings.json R2/ratings.json --out private/report.json` (`--ratings` ist auch mehrfach nutzbar). Fehlt eine zweite Bewertung, meldet die Auswertung dies ausdrücklich (`single_rater_ratings`, `warnings`).
+- Freitext-Altdaten – Raterkalibrierung auf Pilot-Sitzungen: `python manage.py analyze --include-pilots --ratings R1/ratings.json R2/ratings.json --out private/pilot-report.json` (ohne `--include-pilots` bleiben Piloten ausgeschlossen).
 - Löschung auf Anfrage nach Teilnehmerkennung: `python manage.py delete P001 --confirm`.
 
 ## Tests
