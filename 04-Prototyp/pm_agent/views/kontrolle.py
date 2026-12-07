@@ -97,8 +97,8 @@ st.caption(
 
 tracking = adopted_project()
 if tracking is not None:
-    result = evaluate(tracking, date.today())
-    outlook = forecast(tracking, date.today())
+    result = evaluate(tracking, st.session_state.get("course_date") or date.today())
+    outlook = forecast(tracking, result.today)
     verdict(*forecast_verdict(outlook, tracking.project.deadline, result))
     if state.get("page_changed"):  # set by app.py: on arrival, the tab the verdict is about
         state.kontrolle_tab = arrival_tab(outlook)
@@ -391,8 +391,8 @@ if tracking is not None:
                 "Fand eine Demo nicht oder nur teilweise statt, braucht der Rückblick eine "
                 "Maßnahme."
             )
-            st.dataframe(pd.DataFrame(demo_status(tracking, date.today())), hide_index=True)
-            messages([], check_retros(tracking, date.today()).warnings)
+            st.dataframe(pd.DataFrame(demo_status(tracking, result.today)), hide_index=True)
+            messages([], check_retros(tracking, result.today).warnings)
             titles = {d.week: d.title for d in tracking.plan.demos}
             mondays = demo_mondays(tracking)
             earlier = {r.monday: r for r in tracking.retros}
@@ -496,7 +496,7 @@ if tracking is not None:
             proposed = run_with_progress(
                 "Der Agent bewertet den Stand …",
                 lambda on_round: followup.run_control_report(
-                    tracking, date.today(), on_round=on_round
+                    tracking, result.today, on_round=on_round
                 ),
             )
             if proposed is not None:
@@ -524,7 +524,7 @@ if tracking is not None:
                                     "Maßnahme": m.action,
                                     "Erwartete Wirkung (Agent)": m.effect,
                                     "Nachgerechnet (Python)": measure_effect(
-                                        tracking, date.today(), m.task_ids, m.reassign_to
+                                        tracking, result.today, m.task_ids, m.reassign_to
                                     ),
                                 }
                                 for m in report.measures
@@ -560,7 +560,7 @@ if tracking is not None:
         st.download_button(
             "Kontrollbericht als Markdown herunterladen",
             document,
-            file_name=f"kontrollbericht-{date.today():%Y%m%d}.md",
+            file_name=f"kontrollbericht-{result.today:%Y%m%d}.md",
             mime="text/markdown",
             icon=":material/download:",
         )

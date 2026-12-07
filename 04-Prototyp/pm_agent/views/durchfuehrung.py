@@ -49,8 +49,8 @@ if tracking is None:
     st.stop()
 
 # Where the project stands, from the saved progress: the forecast first.
-result = evaluate(tracking, date.today())
-outlook = forecast(tracking, date.today())
+result = evaluate(tracking, st.session_state.get("course_date") or date.today())
+outlook = forecast(tracking, result.today)
 verdict(*forecast_verdict(outlook, tracking.project.deadline, result))
 finished = sum(t.status == "fertig" for t in result.tasks)
 running = sum(t.status == "in Arbeit" for t in result.tasks)
@@ -75,8 +75,8 @@ with st.container(border=True, key="panel-ahead"):
         "Die nächsten fünf Arbeitstage",
         python="plant aus dem Fortschritt des Teams voraus",
     )
-    ahead = week_ahead(tracking, date.today())
-    demo = demo_this_week(tracking, date.today())
+    ahead = week_ahead(tracking, result.today)
+    demo = demo_this_week(tracking, result.today)
     if demo:
         st.info(as_text(demo), icon=":material/slideshow:")
     if outlook.problem:
@@ -99,7 +99,7 @@ with st.container(border=True, key="panel-ahead"):
 with st.container(border=True, key="panel-progress"):
     heading("edit_note", "Fortschritt", python="zeigt, was das Team eingetragen hat")
     st.dataframe(
-        pd.DataFrame(progress_rows(tracking), columns=PROGRESS_COLUMNS),
+        pd.DataFrame(progress_rows(tracking, result.today), columns=PROGRESS_COLUMNS),
         hide_index=True,
         width="stretch",
         column_config=PROGRESS_CONFIG,
@@ -132,7 +132,7 @@ with st.container(border=True, key="panel-agent"):
     ):
         proposed = run_with_progress(
             "Der Agent schreibt die Zusammenfassung …",
-            lambda on_round: followup.run_status_summary(tracking, date.today(), on_round=on_round),
+            lambda on_round: followup.run_status_summary(tracking, result.today, on_round=on_round),
         )
         if proposed is not None:
             state.status_summary = (tracking, proposed)
@@ -156,14 +156,14 @@ with st.container(border=True, key="panel-documents"):
     st.caption("Gefüllt aus dem übernommenen Plan und dem gespeicherten Fortschritt.")
     documents = {
         "Statusbericht": ("statusbericht", status_report(tracking, result, summary)),
-        "Arbeitspaketbeschreibungen": ("arbeitspakete", work_packages(tracking)),
+        "Arbeitspaketbeschreibungen": ("arbeitspakete", work_packages(tracking, result.today)),
     }
     chosen = st.radio("Vorlage", list(documents), horizontal=True)
     file_stem, text = documents[chosen]
     st.download_button(
         f"{chosen} als Markdown herunterladen",
         text,
-        file_name=f"{file_stem}-{date.today():%Y%m%d}.md",
+        file_name=f"{file_stem}-{result.today:%Y%m%d}.md",
         mime="text/markdown",
         icon=":material/download:",
     )

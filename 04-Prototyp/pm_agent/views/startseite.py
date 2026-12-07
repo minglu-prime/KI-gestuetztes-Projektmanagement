@@ -119,9 +119,9 @@ with st.container(key="project"):
                 "Übernehmen."
             )
         else:
-            result = evaluate(tracking, date.today())
+            result = evaluate(tracking, st.session_state.get("course_date") or date.today())
             st.markdown(f"**{as_text(tracking.project.idea)}**")
-            outlook = forecast(tracking, date.today())
+            outlook = forecast(tracking, result.today)
             # The end as a tile like the others: a red verdict box on the home page was too
             # loud (project lead, 25.11.2026). The line below says what it means.
             a, b, c, d = st.columns(4)
@@ -133,7 +133,7 @@ with st.container(key="project"):
             # The box said this too; "im Plan" alone would hide it.
             if over := overrun_text(result):
                 st.caption(over)
-            advice, where = next_step(tracking, date.today())  # with its reason
+            advice, where = next_step(tracking, result.today)  # with its reason
             st.markdown(f"**Als Nächstes:** {as_text(advice)}")
             # The button for the page the advice points to is the primary one.
             with st.container(horizontal=True):

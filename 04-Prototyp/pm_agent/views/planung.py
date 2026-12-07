@@ -257,7 +257,7 @@ def load_rest() -> None:
     adopted = load_tracking()
     if adopted is None:
         raise InputError("Es ist kein Projekt übernommen")
-    project, plan = rest_project(adopted, date.today())
+    project, plan = rest_project(adopted, state.get("course_date") or date.today())
     set_team(current_team(adopted), override="Rest des übernommenen Projekts")
     fill_project(project)
     show_plan(plan, [], "Rest des übernommenen Projekts", None)
@@ -541,7 +541,10 @@ with tabs[2]:
                 failure = None
                 log_errors: list[str] = []
                 try:
-                    with collect_log_errors() as log_errors:
+                    with (
+                        st.spinner("Agent arbeitet …", show_time=True),
+                        collect_log_errors() as log_errors,
+                    ):
                         plan = run_planning(project, team, on_round=on_round, **context)
                 except PlanningError as err:
                     failure = str(err)
@@ -578,6 +581,10 @@ with tabs[2]:
         if not runs:
             st.caption("Noch keine protokollierten Läufe mit Plan.")
         else:
+            st.caption(
+                "Beim Öffnen prüft Python den alten Plan gegen die heute freigegebenen "
+                "Anforderungen. Die Originaldatei bleibt erhalten."
+            )
             chosen = st.selectbox("Lauf", runs, format_func=lambda p: p.name)
             st.button(
                 "Lauf öffnen", icon=":material/folder_open:", on_click=open_run, args=(chosen,)
@@ -660,6 +667,7 @@ with tabs[3]:
                     "Gantt-Diagramm: je Aufgabe ein Balken von Start bis Ende, gefärbt nach "
                     "Person, mit einer senkrechten Linie an der Deadline. Dieselben Termine "
                     "stehen in der Tabelle des Plans.",
+                    rows=len(bars),
                 )
                 st.altair_chart(layered, width="stretch")
                 arrow = '<span class="chip-arrow">→</span>'
@@ -962,7 +970,10 @@ with tabs[4]:
                         failure = None
                         log_errors: list[str] = []
                         try:
-                            with collect_log_errors() as log_errors:
+                            with (
+                                st.spinner("Agent arbeitet …", show_time=True),
+                                collect_log_errors() as log_errors,
+                            ):
                                 replanned = run_replanning(
                                     project,
                                     team,
@@ -1304,7 +1315,7 @@ with next_line:
     with st.container(horizontal=True, vertical_alignment="center", key="next-step-planung"):
         if planned:
             # The same next step as on the Startseite and the pages of the project.
-            advice, where = project_step(baseline, date.today())
+            advice, where = project_step(baseline, state.get("course_date") or date.today())
             st.markdown(f"**Jetzt dran:** Der Plan ist als Projekt übernommen. {as_text(advice)}")
             target, label = PAGES[where]
             if st.button(label, key="planung-go", type="primary", icon=":material/arrow_forward:"):

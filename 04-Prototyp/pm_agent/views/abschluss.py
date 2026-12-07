@@ -210,7 +210,25 @@ def on_unfix(incident_id: str) -> None:
 # Grouped: the sign-off table names each requirement, the lines below it say what is open.
 errors, warnings = check_closing(tracking, plan, grouped=True)
 handbook = [f"Betrieb: {e}" for e in check_operations(design, tracking.operations).errors]
-if tracking.requirements or errors or warnings or handbook:  # nothing to accept, nothing closed
+# In the untouched course baseline these are future decisions. Keep the actual
+# closing checks and the archive lock below, including after a change of view.
+preview = (
+    state.get("course_date") is not None
+    and not tracking.defects
+    and not closing.current_signoffs(tracking)
+)
+if preview and tracking.requirements:
+    mandatory = sum(need.priority == "Muss" for need in tracking.requirements)
+    pending = (
+        f"0 von {mandatory} Muss-Anforderungen entschieden."
+        if mandatory
+        else "Keine Muss-Anforderungen im Plan."
+    )
+    st.info(
+        f"Abnahme ausstehend · {pending} "
+        "Nach den Tests jede Muss-Anforderung abnehmen oder mit Begründung zurückstellen."
+    )
+elif tracking.requirements or errors or warnings or handbook:
     fine = "Nichts Schweres ist offen: Das Projekt lässt sich abschließen."
     verdict(*check_verdict(errors, [*warnings, *handbook], fine))
 
@@ -255,7 +273,12 @@ with closing_tab:
                 on_click=on_signoff,
                 args=({need.id: need for need in tracking.requirements}, advice),
             )
-        messages(errors, warnings, said=said_in_full(errors, [*warnings, *handbook]))
+        if preview and tracking.requirements:
+            with st.expander("Offene Entscheidungen anzeigen"):
+                for item in [*errors, *warnings]:
+                    st.text(item)
+        else:
+            messages(errors, warnings, said=said_in_full(errors, [*warnings, *handbook]))
 
     with st.container(border=True, key="panel-lessons"):
         heading(
@@ -320,7 +343,9 @@ with closing_tab:
     with st.container(border=True, key="panel-document"):
         heading("description", "Abschlussbericht", python="füllt die Vorlage aus")
         charter = life.charter if life is not None else None
-        document = closing_document(tracking, plan, evaluate(tracking, today), charter)
+        document = closing_document(
+            tracking, plan, evaluate(tracking, state.get("course_date") or today), charter
+        )
         st.download_button(
             "Abschlussbericht als Markdown herunterladen",
             document,
@@ -365,7 +390,12 @@ with operations_tab:
                 if change(lambda t: t.model_copy(update={"operations": items}), lambda t: done):
                     state.operations_version = state.get("operations_version", 0) + 1
                     st.rerun()
-            messages(*check_operations(design, tracking.operations))
+            if preview and not tracking.operations:
+                st.caption("Je Komponente Verantwortung und Überwachung festlegen.")
+                for item in check_operations(design, tracking.operations).errors:
+                    st.text(item)
+            else:
+                messages(*check_operations(design, tracking.operations))
 
     with st.container(border=True, key="panel-incidents"):
         heading("warning", "Störungen", du="erfasst")
@@ -462,7 +492,8 @@ with next_tab:
         if blocking:
             # Each one is listed in the first tab, where it is decided.
             count = len(blocking)
-            st.error(
+            alert = st.info if preview else st.error
+            alert(
                 f"Der Abschluss ist nicht fertig: {count} offene{'r' if count == 1 else ''} "
                 f"Punkt{'' if count == 1 else 'e'} im Reiter „Abnahme und Lehren“."
             )

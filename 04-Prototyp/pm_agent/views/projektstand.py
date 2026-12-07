@@ -30,8 +30,8 @@ if tracking is None:
     )
     st.stop()
 
-result = evaluate(tracking, date.today())
-outlook = forecast(tracking, date.today())
+result = evaluate(tracking, st.session_state.get("course_date") or date.today())
+outlook = forecast(tracking, result.today)
 st.markdown(f"**{as_text(tracking.project.idea)}**")
 a, b, c, d = st.columns(4)
 a.metric("Aufgaben", len(result.tasks))
@@ -72,6 +72,7 @@ with st.container(border=True, key="panel-people"):
             ),
             "Balkendiagramm: je Person die geplanten Stunden ihrer Aufgaben, geteilt nach "
             "fertig, in Arbeit und offen.",
+            rows=len(result.by_member),
         ),
         width="stretch",
     )

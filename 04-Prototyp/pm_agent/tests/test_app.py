@@ -1290,6 +1290,21 @@ def said_once(at, finding: str) -> bool:
     return finding in unescape(verdict(at)) and not any(finding in box for box in boxes)
 
 
+def test_course_date_survives_navigation_and_can_return_to_live(tracked):
+    plan = tracking.load()
+    marker = tracking.PROJECT_FILE.with_name("kurs-start.txt")
+    marker.write_text(plan.adopted.isoformat(), encoding="utf8")
+    for page in ("durchfuehrung", "kontrolle"):
+        at = tracked.switch_page(f"views/{page}.py").run()
+        assert not at.exception
+        assert at.session_state["course_date"] == plan.project.start_date
+        assert "wie geplant" in verdict(at)
+    at.toggle(key="course_live").set_value(True).run()
+    assert not at.exception
+    assert at.session_state["course_date"] is None
+    assert tracking.load() == plan
+
+
 def test_the_pages_of_a_project_open_with_its_forecast(tracked):
     # The answer to "Do we make it?" stood in the middle of the Kontrolle, below four metrics.
     for page in ("durchfuehrung", "kontrolle"):
@@ -3446,6 +3461,22 @@ def test_what_is_next_sits_right_below_the_path_on_every_page(tracked):
         texts = in_order(tracked.switch_page(f"views/{page}.py").run().main)
         line = next(i for i, t in enumerate(texts) if "Jetzt dran" in t)
         assert line < texts.index(title), page
+
+
+def test_course_start_shows_pending_signoffs_without_allowing_archive(site):
+    saved = tracking.adopt(PROJECT, TEAM, PLAN, requirements=NEEDS.items)
+    lifecycle.save(lifecycle.Lifecycle(project=PROJECT))
+    marker = tracking.PROJECT_FILE.with_name("kurs-start.txt")
+    marker.write_text(saved.adopted.isoformat(), encoding="utf8")
+    at = site.switch_page("views/abschluss.py").run()
+    assert not at.exception
+    assert not at.error and not at.warning and not verdict(at)
+    assert any("Abnahme ausstehend" in item.value for item in at.info)
+    at.checkbox(key="next_run_sure").check().run()
+    assert button(at, "Neuen Durchlauf beginnen").disabled
+    assert tracking.load() == saved
+    at.toggle(key="course_live").set_value(True).run()
+    assert "Muss-Anforderung" in verdict(at)
 
 
 def test_the_iteration_points_to_the_abschluss_instead_of_repeating_it(site, monkeypatch, tmp_path):

@@ -156,6 +156,36 @@ with st.container(
 # A container of its own per page: a page change mounts a new one, which is what the page
 # transition in assets/style.css hangs on.
 show_notice()
+# A local opt-in belongs to one saved baseline, never to the whole installation.
+marker = tracking.PROJECT_FILE.with_name("kurs-start.txt")
+start = None
+if marker.exists():
+    from pm_agent.classroom import replay_start
+
+    try:
+        saved = tracking.load()
+        if saved:
+            start = replay_start(saved, marker.read_text(encoding="utf8").strip())
+    except (InputError, OSError, UnicodeError) as exc:
+        st.error(f"Kursstand nicht lesbar: {as_text(str(exc))}")
+        st.stop()
+reference = None
+if start:
+    live = st.sidebar.toggle("Mit heutigem Datum rechnen", key="course_live")
+    if not live:
+        reference = start
+        st.info(
+            f"Kurssimulation · Projektstart {start:%d.%m.%Y} · „Heute“ meint diesen Stichtag. "
+            "Nach dem ersten gespeicherten Fortschritt gilt das aktuelle Datum."
+        )
+    else:
+        st.caption(
+            "Heute · Ohne Fortschrittsmeldungen wird die gesamte Arbeit ab heute eingeplant."
+        )
+if state.get("course_date") != reference:
+    for key in ("status_summary", "control_report"):
+        state.pop(key, None)
+state.course_date = reference
 home = "startseite" if role == "Leitung" else "mein_bereich"  # the first page has no url_path
 with st.container(key=f"page-{page.url_path or home}"):
     group_tabs(page.url_path)

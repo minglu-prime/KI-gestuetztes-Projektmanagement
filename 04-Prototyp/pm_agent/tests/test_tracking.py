@@ -1287,3 +1287,17 @@ def test_finished_project_next_step_guides_to_abschluss(tmp_path):
     closed = closing.record_signoff(done, Signoff(requirement_id="R1", decision="abgenommen"))
     advice_closed, page_closed = next_step(closed, date(2026, 11, 12))
     assert page_closed == "abschluss" and "abgenommen" in advice_closed
+
+
+def test_course_replay_uses_start_only_for_the_untouched_selected_plan(tracking):
+    from pm_agent.classroom import replay_start
+
+    later = tracking.project.deadline
+    stamp = tracking.adopted.isoformat()
+    assert forecast(tracking, later).deadline_gap > 0
+    start = replay_start(tracking, stamp)
+    assert start == tracking.project.start_date
+    assert forecast(tracking, start).shift == 0
+    assert not evaluate(tracking, start).overdue
+    assert replay_start(tracking, "") is None
+    assert replay_start(apply_rows(tracking, ROWS, later), stamp) is None

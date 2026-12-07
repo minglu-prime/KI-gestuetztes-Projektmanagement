@@ -70,7 +70,16 @@ except OSError as err:
     st.error(f"Das KI-Lab antwortet nicht mehr: {as_text(str(err))}")
     st.stop()
 if framed:
-    st.iframe(lab_url, height=900)
+    # Streamlit's iframe adds obsolete permissions that Chrome reports on every launch.
+    if here.hostname not in {"localhost", "127.0.0.1"}:
+        st.info("Bitte öffne das KI-Lab lokal in einem neuen Tab.")
+        st.stop()
+    st.markdown(
+        f'<iframe title="KI-Lab" src="{lab_url}" width="100%" height="900" '
+        'sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" '
+        'style="border:0"></iframe>',
+        unsafe_allow_html=True,
+    )
 else:
     st.info(
         "Dieses Lab wurde ohne Einbettung gestartet und lässt sich hier nicht anzeigen. Öffne es "
