@@ -442,7 +442,11 @@ def journey(page: str) -> None:
         # Looked up when called, like the pages do: the day is the one they evaluate on.
         # These two pages open with the forecast: the line does not say it again.
         shown = page in ("durchfuehrung", "kontrolle")
-        advice, where = next_step(tracking, datetime.date.today(), forecast_shown=shown)
+        advice, where = next_step(
+            tracking,
+            st.session_state.get("course_date") or datetime.date.today(),
+            forecast_shown=shown,
+        )
         if where == page:  # its verdict says why; the path marks the step in words
             advice = None
     done = {
@@ -693,8 +697,8 @@ def forecast_chart(tracking: Tracking, result: Evaluation, outlook: Forecast) ->
     marks = alt.Chart(
         pd.DataFrame(
             {
-                "Tag": [datetime.date.today(), bar_end(tracking.project.deadline)],
-                "Linie": ["Heute", "Deadline"],
+                "Tag": [result.today, bar_end(tracking.project.deadline)],
+                "Linie": ["Stichtag", "Deadline"],
             }
         )
     )
@@ -705,8 +709,9 @@ def forecast_chart(tracking: Tracking, result: Evaluation, outlook: Forecast) ->
     return on_panel(
         bars + lines + names,
         "Balkendiagramm: je unfertiger Aufgabe der Zeitraum laut Plan und der Zeitraum laut "
-        "Prognose, mit senkrechten Linien für heute und die Deadline. Die Prognose je Aufgabe "
+        "Prognose, mit Linien für den Stichtag und die Deadline. Die Prognose je Aufgabe "
         "steht auch in der Spalte „Prognose Ende“ (Durchführung bzw. Mein Bereich).",
+        rows=len(outlook.schedule),
     )
 
 
@@ -810,7 +815,7 @@ def run_with_progress(label: str, run: Callable[[Callable[[dict[str, Any]], None
                 st.caption(as_text(message))
 
         try:
-            with collect_log_errors() as log_errors:
+            with st.spinner("Agent arbeitet …", show_time=True), collect_log_errors() as log_errors:
                 result = run(on_round)
         except AgentError as err:
             failure = str(err)
@@ -833,10 +838,13 @@ def run_with_progress(label: str, run: Callable[[Callable[[dict[str, Any]], None
     return result
 
 
-def on_panel(chart: Any, description: str) -> Any:
+def on_panel(chart: Any, description: str, *, rows: int | None = None) -> Any:
     """A chart as it sits in a white panel. The theme would paint the page colour behind it.
     `description` is what a screen reader reads out instead of the picture: what the chart
     shows and where the same numbers stand as text."""
+    if rows is not None:
+        # Vega cannot fit a step-based discrete height into a responsive panel.
+        chart = chart.properties(height=max(120, 32 * rows))
     return chart.properties(background="#ffffff", description=description)
 
 

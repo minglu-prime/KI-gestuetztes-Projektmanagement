@@ -79,3 +79,13 @@ def test_on_panel_sets_the_description_and_the_white_of_the_panel():
     spec = on_panel(alt.Chart().mark_bar(), "Balken je Aufgabe.").to_dict()
     assert spec["description"] == "Balken je Aufgabe."
     assert spec["background"] == "#ffffff"
+
+
+def test_discrete_task_charts_have_a_numeric_height():
+    import altair as alt
+
+    from pm_agent.ui import on_panel
+
+    chart = alt.Chart(alt.Data(values=[{"Aufgabe": "A"}])).mark_bar().encode(y="Aufgabe:N")
+    spec = on_panel(chart, "Aufgabe", rows=1).to_dict()
+    assert isinstance(spec["height"], int)

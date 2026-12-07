@@ -787,3 +787,10 @@ def test_status_box_does_not_shadow_status_container():
                 ):
                     shadowed.append(f"{path.name}:{node.lineno}")
     assert shadowed == []
+
+
+def test_lab_frame_avoids_unsupported_browser_permissions():
+    page = (ROOT / "views/ki_lab.py").read_text(encoding="utf-8")
+    assert "st.iframe(" not in page, (
+        "Use a sandboxed lab frame without Streamlit's obsolete allow list"
+    )

@@ -1787,10 +1787,10 @@ def _demos_text(tracking: Tracking, today: date) -> str:
     return "\n".join(head + rows)
 
 
-def work_packages(tracking: Tracking) -> str:
+def work_packages(tracking: Tracking, today: date | None = None) -> str:
     project = tracking.project
     reasons = {a.task_id: a.reason for a in tracking.plan.assignments}
-    states = {t.id: t for t in evaluate(tracking, date.today()).tasks}
+    states = {t.id: t for t in evaluate(tracking, today or date.today()).tasks}
     packages = []
     for task in tracking.plan.tasks:
         state = states[task.id]

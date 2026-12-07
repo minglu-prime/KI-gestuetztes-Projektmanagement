@@ -179,7 +179,11 @@ with st.container(border=True, key="panel-progress"):
     tracking = adopted_project(
         waiting="Noch kein Plan übernommen. Dann stehen deine Aufgaben hier."
     )
-    rows = [r for r in progress_rows(tracking) if r["Person"] == me] if tracking else []
+    rows = (
+        [r for r in progress_rows(tracking, state.get("course_date")) if r["Person"] == me]
+        if tracking
+        else []
+    )
     if tracking and not rows:
         st.caption(f"Im übernommenen Plan hat {as_text(me)} keine Aufgabe.")
     elif rows:
