@@ -1,7 +1,8 @@
 # KI-Lab
 
 Lokaler Studienserver für den kontrollierten Vergleich: zwei Planungsfälle, einer ohne und einer
-mit KI-Hilfe, je acht Minuten für sechs Auswahlfragen, danach sechs Feedbackfragen. Der Code stammt aus Pull Request 12
+mit KI-Hilfe. Pro Runde gibt es acht Minuten für sechs Auswahlfragen. Nach beiden Runden
+folgen insgesamt sechs Feedbackfragen. Der Code stammt aus Pull Request 12
 (`feat/pm-experiment-lab`) und braucht nur die Python-Standardbibliothek (Python 3.11+).
 
 ## Kurztest
