@@ -220,6 +220,21 @@ class Lab:
                 return r
         raise Problem('Keine aktive Runde. Beendete Runden sind schreibgeschützt.', 409)
 
+    def _clock_fields(self, state, active):
+        return {
+            'case_id': active['case_id'] if active else None,
+            'stage': active['stage'] if active else None,
+            'remaining_seconds': (
+                max(0, int(_round_deadline(state, active) - self.clock())) if active else 0
+            ),
+        }
+
+    def clock_status(self, token):
+        with self.lock:
+            state = self._load(token)
+            active = next((r for r in state['rounds'] if r['status'] == 'active'), None)
+            return self._clock_fields(state, active)
+
     def view(self, token):
         with self.lock:
             state = self._load(token)
@@ -230,9 +245,7 @@ class Lab:
             if 'survey' in state['materials'] and all(r['final'] is not None for r in state['rounds']):
                 result['scores'] = [quiz.score(state, r) for r in state['rounds']]
                 result['survey'] = state['materials']['survey']
-            result['remaining_seconds'] = (
-                max(0, int(_round_deadline(state, active) - self.clock())) if active else 0
-            )
+            result['remaining_seconds'] = self._clock_fields(state, active)['remaining_seconds']
             result['server_time'] = self.clock()
             result['ai_configured'] = bool(self.api_key and self.model)
             return result
