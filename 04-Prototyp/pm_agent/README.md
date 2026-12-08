@@ -180,6 +180,28 @@ OpenAI-kompatiblen Endpunkt wie KI:connect der HSBI muss zusätzlich `OPENAI_BAS
 (sonst gehen Anfragen an `api.openai.com` und scheitern mit 401); das Reasoning (Standard
 `medium`) steht in `PM_AGENT_REASONING_EFFORT`.
 
+## Zuverlässigkeit und Laufzeit
+
+[Messwerte, Grenzen und Prüfschritte](docs/leistung.md)
+
+- Pro Seitenaufruf werden Terminplan, Bewertung und Prognose gemeinsam genutzt.
+  Bei neuen Eingaben oder einem neuen Stichtag rechnen die Seiten erneut.
+  Diagramme in Planung und Kontrolle entstehen beim Öffnen des jeweiligen Reiters.
+- „Lauf abbrechen“ beendet die lokale Verarbeitung. Eine gesendete Modellanfrage
+  kann noch abgerechnet werden. Bis sie endet, bleibt eine identische Anfrage
+  im selben Serverprozess gesperrt. Optional begrenzt `PM_AGENT_RUN_TIMEOUT`
+  die Wartezeit über alle Runden in Sekunden. Ohne diesen Eintrag gelten weiterhin
+  die bisherigen Anfragegrenzen. Ein Zeitablauf storniert keine Anfrage beim Anbieter.
+- Beim Speichern von Projekt, Vorhaben und Team ersetzt eine vollständige Datei
+  das Original. Die zuvor lesbare JSON-Datei liegt daneben als `.json.bak`.
+  Unlesbare Originale werden bei bestätigtem Ersatz separat als `.damaged.*` erhalten.
+  Für die Wiederherstellung alle lokalen Instanzen schließen, den Ordner sichern,
+  die Sicherung in einer separaten Kopie unter dem ursprünglichen Namen prüfen und
+  nur den passenden Stand übernehmen. Auch Sicherungen enthalten personenbezogene
+  Daten. Die Sperrdateien `.lock` dürfen liegen bleiben.
+- Die Sperren gelten für kooperierende Prozesse auf einem lokalen Dateisystem.
+  Änderungen an mehreren Dateien sind keine gemeinsame Datenbanktransaktion.
+
 ## Entwicklung
 
 Voraussetzung: [uv](https://docs.astral.sh/uv/).
