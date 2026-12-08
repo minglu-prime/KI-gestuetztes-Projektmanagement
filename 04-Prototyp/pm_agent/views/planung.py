@@ -18,6 +18,7 @@ from openai import APIError
 from pydantic import ValidationError
 
 from pm_agent import lifecycle
+from pm_agent import tracking as project_store
 from pm_agent.agent import (
     PlanningError,
     collect_log_errors,
@@ -27,6 +28,7 @@ from pm_agent.agent import (
 )
 from pm_agent.models import Project
 from pm_agent.planning import check_plan, hours_text
+from pm_agent.storage import exclusive
 from pm_agent.tools import german, with_absences
 from pm_agent.tracking import (
     PROJECT_WRITE_LOCK,
@@ -46,6 +48,7 @@ from pm_agent.ui import (
     PAGES,
     TASK_AXIS,
     Track,
+    agent_wait,
     as_text,
     check_verdict,
     chip,
@@ -542,6 +545,7 @@ with tabs[2]:
                 log_errors: list[str] = []
                 try:
                     with (
+                        agent_wait(),
                         st.spinner("Agent arbeitet …", show_time=True),
                         collect_log_errors() as log_errors,
                     ):
@@ -635,41 +639,44 @@ with tabs[3]:
         with st.container(border=True, key="panel-schedule"):
             heading("view_timeline", "Terminplan")
             if result.schedule:
-                bars, deadline_line = gantt(state.plan, result, project.deadline)
-                chart = (
-                    alt.Chart(pd.DataFrame(bars))
-                    .mark_bar(cornerRadius=3)
-                    .encode(
-                        x=alt.X("Start:T", title=None, axis=alt.Axis(format="%d.%m.")),
-                        x2="Ende:T",
-                        y=alt.Y("Aufgabe:N", sort=None, title=None, axis=TASK_AXIS),
-                        color=alt.Color("Person:N", legend=LEGEND),
-                        # A dark outline for the tasks without slack.
-                        stroke=alt.condition(
-                            "datum.Kritisch", alt.value("#18352d"), alt.value("transparent")
-                        ),
-                        strokeWidth=alt.value(2),
-                        tooltip=[
-                            "Aufgabe",
-                            "Person",
-                            "Zeitraum",
-                            alt.Tooltip("Puffer:Q", title="Puffer (Arbeitstage)"),
-                        ],
+                if tabs[3].open:
+                    bars, deadline_line = gantt(state.plan, result, project.deadline)
+                    chart = (
+                        alt.Chart(pd.DataFrame(bars))
+                        .mark_bar(cornerRadius=3)
+                        .encode(
+                            x=alt.X("Start:T", title=None, axis=alt.Axis(format="%d.%m.")),
+                            x2="Ende:T",
+                            y=alt.Y("Aufgabe:N", sort=None, title=None, axis=TASK_AXIS),
+                            color=alt.Color("Person:N", legend=LEGEND),
+                            # A dark outline for the tasks without slack.
+                            stroke=alt.condition(
+                                "datum.Kritisch", alt.value("#18352d"), alt.value("transparent")
+                            ),
+                            strokeWidth=alt.value(2),
+                            tooltip=[
+                                "Aufgabe",
+                                "Person",
+                                "Zeitraum",
+                                alt.Tooltip("Puffer:Q", title="Puffer (Arbeitstage)"),
+                            ],
+                        )
                     )
-                )
-                deadline_data = alt.Chart(pd.DataFrame({"Deadline": [deadline_line]}))
-                deadline_rule = deadline_data.mark_rule(strokeDash=[4, 4]).encode(x="Deadline:T")
-                deadline_label = deadline_data.mark_text(
-                    text="Deadline", align="right", baseline="top", dx=-6, fontSize=11
-                ).encode(x="Deadline:T", y=alt.value(0))
-                layered = on_panel(
-                    chart + deadline_rule + deadline_label,
-                    "Gantt-Diagramm: je Aufgabe ein Balken von Start bis Ende, gefärbt nach "
-                    "Person, mit einer senkrechten Linie an der Deadline. Dieselben Termine "
-                    "stehen in der Tabelle des Plans.",
-                    rows=len(bars),
-                )
-                st.altair_chart(layered, width="stretch")
+                    deadline_data = alt.Chart(pd.DataFrame({"Deadline": [deadline_line]}))
+                    deadline_rule = deadline_data.mark_rule(strokeDash=[4, 4]).encode(
+                        x="Deadline:T"
+                    )
+                    deadline_label = deadline_data.mark_text(
+                        text="Deadline", align="right", baseline="top", dx=-6, fontSize=11
+                    ).encode(x="Deadline:T", y=alt.value(0))
+                    layered = on_panel(
+                        chart + deadline_rule + deadline_label,
+                        "Gantt-Diagramm: je Aufgabe ein Balken von Start bis Ende, gefärbt nach "
+                        "Person, mit einer senkrechten Linie an der Deadline. Dieselben Termine "
+                        "stehen in der Tabelle des Plans.",
+                        rows=len(bars),
+                    )
+                    st.altair_chart(layered, width="stretch")
                 arrow = '<span class="chip-arrow">→</span>'
                 path = arrow.join(
                     f'<span class="chip on">{escape(task_id)}</span>'
@@ -971,6 +978,7 @@ with tabs[4]:
                         log_errors: list[str] = []
                         try:
                             with (
+                                agent_wait(),
                                 st.spinner("Agent arbeitet …", show_time=True),
                                 collect_log_errors() as log_errors,
                             ):
@@ -1228,7 +1236,7 @@ with tabs[5]:
                 and can_adopt
             ):
                 try:
-                    with PROJECT_WRITE_LOCK:
+                    with PROJECT_WRITE_LOCK, exclusive(project_store.PROJECT_FILE):
                         require_current(adopted, replace_unreadable=replace_unreadable)
                         adopt(project, team, state.plan, keep=keep, requirements=needs)
                 except InputError as err:  # the checks above already keep the button off

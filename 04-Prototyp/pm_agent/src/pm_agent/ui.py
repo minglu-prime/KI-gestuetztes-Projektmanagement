@@ -4,6 +4,7 @@ import datetime
 import math
 import re
 from collections.abc import Callable, Sequence
+from contextlib import contextmanager
 from html import escape
 from pathlib import Path
 from typing import Any, TypeVar
@@ -21,6 +22,7 @@ from pm_agent.agent import (
     collect_log_errors,
     describe_api_error,
     service_host,
+    while_waiting,
 )
 from pm_agent.lifecycle import Lifecycle
 from pm_agent.models import Plan
@@ -608,7 +610,25 @@ def consent(key: str, data: str = TEAM_DATA, **checkbox: Any) -> bool:
 
 # Streamlit ends a running script when any widget on the page is used. With an agent in
 # the middle of its rounds that loses the run, and the tokens it has used.
-BUSY_HINT = "Solange der Agent arbeitet, bricht jeder Klick auf dieser Seite den Lauf ab."
+BUSY_HINT = (
+    "Beim Abbrechen oder Seitenwechsel entfallen weitere Runden. "
+    "Bereits gesendete Anfragen können noch Kosten verursachen."
+)
+
+
+@contextmanager
+def agent_wait():
+    """Streamlit processes stop and rerun events at UI updates, on the script thread."""
+    slot = st.empty()
+    with slot.container():
+        st.button("Lauf abbrechen", key="cancel_agent")
+        heartbeat = st.empty()
+    try:
+        with while_waiting(heartbeat.empty):
+            yield
+    finally:
+        slot.empty()
+
 
 # A first redraft can touch every task. The view names the first changes and counts the rest;
 # the proposal the project lead decides on always lists all of them.
@@ -815,7 +835,11 @@ def run_with_progress(label: str, run: Callable[[Callable[[dict[str, Any]], None
                 st.caption(as_text(message))
 
         try:
-            with st.spinner("Agent arbeitet …", show_time=True), collect_log_errors() as log_errors:
+            with (
+                agent_wait(),
+                st.spinner("Agent arbeitet …", show_time=True),
+                collect_log_errors() as log_errors,
+            ):
                 result = run(on_round)
         except AgentError as err:
             failure = str(err)

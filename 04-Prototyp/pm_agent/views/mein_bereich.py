@@ -6,6 +6,7 @@ them. No sign-in: a view of the site, not access control."""
 import pandas as pd
 import streamlit as st
 
+from pm_agent.storage import exclusive
 from pm_agent.tracking import (
     PROGRESS_COLUMNS,
     PROGRESS_READ_ONLY,
@@ -68,8 +69,17 @@ def _save_team_file(updated: list, notice: str, next_me: str | None) -> None:
     """Write team.json, report an OSError without hiding it, or notify and rerun."""
     place = f"{TEAM_FILE.parent.name}/{TEAM_FILE.name}"
     try:
-        save_team(updated)
-    except OSError as err:
+        with exclusive(TEAM_FILE):
+            try:
+                current = load_team()
+            except InputError:
+                if not damaged:
+                    raise
+            else:
+                if damaged or current != team:
+                    raise InputError("Team inzwischen geändert. Bitte neu laden.")
+            save_team(updated)
+    except (OSError, InputError) as err:
         st.error(
             f"{place} konnte nicht gespeichert werden: {as_text(str(err))}. "
             "Die gespeicherte Datei bleibt, wie sie ist."

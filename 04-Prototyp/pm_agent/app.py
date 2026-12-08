@@ -187,7 +187,7 @@ if state.get("course_date") != reference:
         state.pop(key, None)
 state.course_date = reference
 home = "startseite" if role == "Leitung" else "mein_bereich"  # the first page has no url_path
-with st.container(key=f"page-{page.url_path or home}"):
+with tracking.calculations(), st.container(key=f"page-{page.url_path or home}"):
     group_tabs(page.url_path)
     if page.url_path in PAGES:  # the pages of a phase
         journey(page.url_path)

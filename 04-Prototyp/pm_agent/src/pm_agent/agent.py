@@ -9,10 +9,15 @@ import logging
 import math
 import os
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
+from functools import partial
+from hashlib import sha256
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 from typing import Any, NamedTuple, TypeVar
 from urllib.parse import urlsplit
 
@@ -199,7 +204,7 @@ def run_replanning(
     trace = Trace(requirements, covered, design)
     request = (
         f"{_inputs(project, team, trace)}\n\nAktueller Plan:\n"
-        f"{plan.model_dump_json(indent=2)}\n\n"
+        f"{json.dumps(plan.model_dump(mode='json'), ensure_ascii=False)}\n\n"
         f"Wunsch der Projektleitung:\n{wish}\n\n"
         "Passe den Plan an, prüfe ihn mit check_plan und reiche ihn mit submit_plan ein."
     )
@@ -286,6 +291,91 @@ def run_submission(
     )
 
 
+_inflight: set[bytes] = set()
+_guard = Lock()
+
+
+_waiting: ContextVar[Callable | None] = ContextVar("agent_wait", default=None)
+_pending: ContextVar[list | None] = ContextVar("agent_pending", default=None)
+
+
+@contextmanager
+def while_waiting(pulse):
+    token = _waiting.set(pulse)
+    try:
+        yield
+    finally:
+        _waiting.reset(token)
+
+
+def wait_for_reply(send: Callable[[], T], pulse: Callable | None, deadline=None) -> T:
+    """Only transport runs in the worker. Never apply a late response to a project."""
+
+    def remaining():
+        if deadline is None:
+            return None
+        left = deadline - monotonic()
+        if left <= 0:
+            raise AgentError("Zeitbudget erreicht. Der Dienst kann die Anfrage noch abrechnen.")
+        return left
+
+    remaining()
+    if pulse is None and deadline is None:
+        return send()
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pm-api")
+    try:
+        future = pool.submit(send)
+        pending = _pending.get()
+        if pending is not None:
+            pending[:] = [future]
+        while True:
+            left = remaining()
+            if wait([future], timeout=min(0.5, left) if left is not None else 0.5).done:
+                return future.result()
+            if pulse is not None:
+                pulse()
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+
+
+def _deadline():
+    raw = os.getenv("PM_AGENT_RUN_TIMEOUT", "").strip()
+    if not raw:
+        return None
+    try:
+        seconds = float(raw)
+    except ValueError:
+        seconds = 0
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise AgentError("PM_AGENT_RUN_TIMEOUT muss eine positive Sekundenzahl sein.")
+    return monotonic() + seconds
+
+
+def _release(key):
+    with _guard:
+        _inflight.discard(key)
+
+
+@contextmanager
+def single_run(prefix: str, request: str):
+    """Reject concurrent duplicate submissions without retaining prompts or answers."""
+    key = sha256((prefix + "\0" + request).encode()).digest()
+    with _guard:
+        if key in _inflight:
+            raise AgentError("Diese Anfrage läuft bereits. Bitte warte auf das Ergebnis.")
+        _inflight.add(key)
+    pending = []
+    token = _pending.set(pending)
+    try:
+        yield
+    finally:
+        _pending.reset(token)
+        if pending and not pending[0].done():
+            pending[0].add_done_callback(lambda _: _release(key))
+        else:
+            _release(key)
+
+
 def run_agent(
     *,
     log_prefix: str,
@@ -308,10 +398,16 @@ def run_agent(
     started = datetime.now().astimezone()
     log_dir = log_dir or LOG_DIR  # read at call time: scripts and tests point it elsewhere
     try:
-        accepted = _run(noun, system, request, tools, result, rounds, on_round or (lambda _: None))
+        with single_run(log_prefix, request):
+            accepted = _run(
+                noun, system, request, tools, result, rounds, on_round or (lambda _: None)
+            )
         return accepted
     except Exception as err:
         error = f"{type(err).__name__}: {err}"
+        raise
+    except BaseException:
+        error = "Lauf vorzeitig unterbrochen."
         raise
     finally:
         entry = {
@@ -345,6 +441,7 @@ def _run(
     rounds: list[dict[str, Any]],
     on_round: Callable[[dict[str, Any]], None],
 ) -> T:
+    deadline = _deadline()
     timeout = _timeout()
     host = service_host()
     try:
@@ -380,8 +477,11 @@ def _run(
         "max_output_tokens": 16_000,
     }
     said = rejected = ""
+    previous_rejection = None
     for _ in range(MAX_ROUNDS):
-        response = client.responses.create(input=items, **base)
+        response = wait_for_reply(
+            partial(client.responses.create, input=items, **base), _waiting.get(), deadline
+        )
         calls = [
             (item, _arguments(item)) for item in response.output if item.type == "function_call"
         ]
@@ -399,6 +499,12 @@ def _run(
             )
             if is_error:
                 rejected = content
+                if previous_rejection == (item.name, content):
+                    items[-1]["output"] += (
+                        "\nDerselbe Fehler trat bereits auf. Prüfe die betroffene Eingabe "
+                        "und korrigiere sie vor dem nächsten Versuch."
+                    )
+                previous_rejection = (item.name, content)
         on_round(rounds[-1])
         accepted = result()
         if accepted is not None:
@@ -536,11 +642,15 @@ class Trace(NamedTuple):
 
 
 def _inputs(project: Project, team: list[Member], trace: Trace) -> str:
-    members = json.dumps([m.model_dump(mode="json") for m in team], ensure_ascii=False, indent=2)
-    text = f"Projekt:\n{project.model_dump_json(indent=2)}\n\nTeam:\n{members}"
+    members = json.dumps(
+        [m.model_dump(mode="json") for m in team], ensure_ascii=False, separators=(",", ":")
+    )
+    text = f"Projekt:\n{project.model_dump_json()}\n\nTeam:\n{members}"
     if trace.requirements is not None:
         needs = json.dumps(
-            [r.model_dump(mode="json") for r in trace.requirements], ensure_ascii=False, indent=2
+            [r.model_dump(mode="json") for r in trace.requirements],
+            ensure_ascii=False,
+            separators=(",", ":"),
         )
         text += f"\n\nFreigegebene Anforderungen:\n{needs}"
         if trace.covered:
@@ -548,5 +658,6 @@ def _inputs(project: Project, team: list[Member], trace: Trace) -> str:
     if trace.design is not None:
         # Parts and contracts only: the flows name requirements the planner may not trace.
         parts = trace.design.model_dump(mode="json", include={"components", "interfaces"})
-        text += f"\n\nFreigegebener Entwurf:\n{json.dumps(parts, ensure_ascii=False, indent=2)}"
+        compact = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+        text += f"\n\nFreigegebener Entwurf:\n{compact}"
     return text

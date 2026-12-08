@@ -8,11 +8,13 @@ directory, and both folders are git-ignored: they hold personal data.
 import csv
 import io
 import json
+import logging
 import math
 import os
 import re
 import threading
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -32,6 +34,7 @@ from pm_agent.models import (
     Task,
 )
 from pm_agent.planning import check_plan, hours_text, project_weeks, workday_shift, working_shift
+from pm_agent.storage import atomic_write, exclusive
 from pm_agent.tools import german, with_absences
 
 DATA_DIR = agents.LOG_DIR.parent / "data"
@@ -216,7 +219,15 @@ def save_team(team: list[Member], path: Path | None = None) -> None:
     path = path or TEAM_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     data = [m.model_dump(mode="json") for m in team]
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2))
+
+
+@lru_cache(maxsize=512)
+def _has_plan(path: Path, version: tuple[int, int, int]) -> bool:
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(record, dict):
+        raise ValueError("Kein Laufprotokoll")
+    return bool(record.get("plan") and record.get("project") and record.get("team"))
 
 
 def saved_runs(log_dir: Path | None = None) -> list[Path]:
@@ -224,9 +235,12 @@ def saved_runs(log_dir: Path | None = None) -> list[Path]:
     log_dir = log_dir or agents.LOG_DIR  # read at call time: one name for the log folder
     runs = []
     for path in sorted(log_dir.glob("run-*.json"), reverse=True):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        if record.get("plan") and record.get("project") and record.get("team"):
-            runs.append(path)
+        try:
+            stat = path.stat()
+            if _has_plan(path, (stat.st_mtime_ns, stat.st_size, stat.st_ino)):
+                runs.append(path)
+        except (ValueError, OSError) as exc:
+            logging.getLogger(__name__).warning("Protokoll %s nicht lesbar: %s", path.name, exc)
     return runs
 
 
@@ -243,8 +257,7 @@ def load_run(path: Path) -> tuple[Project, list[Member], Plan, dict[str, Any]]:
 
 
 # One export at a time: every browser session runs in a thread of its own, and two lines
-# appended at the same moment can write over each other. Within this server only; two
-# servers on one logs folder are not kept apart.
+# appended at the same moment can write over each other. A file lock protects other processes.
 _RECORD_LOCK = threading.Lock()
 
 
@@ -264,7 +277,7 @@ def append_run(row: dict[str, Any], path: Path | None = None) -> None:
     in runs.csv or, if the old file was already put aside, in that file."""
     path = path or RUNS_CSV  # read at call time: tests point it to a temporary folder
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _RECORD_LOCK:
+    with _RECORD_LOCK, exclusive(path):
         old = path.read_bytes() if path.exists() else b""
         heading = _record_heading(old)
         fits = heading is not None and set(row) <= set(heading)
