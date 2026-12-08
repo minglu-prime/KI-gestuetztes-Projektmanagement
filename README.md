@@ -14,6 +14,7 @@ Der Agent schlägt vor. Python prüft nach. Die Projektleitung entscheidet.
 [Worum es geht](#worum-es-geht) ·
 [So arbeitet der Agent](#so-arbeitet-der-agent) ·
 [Ein echter Lauf](#ein-echter-lauf) ·
+[Kurssimulation](#kurssimulation) ·
 [Die Website](#die-website) ·
 [Schnellstart](#schnellstart) ·
 [Stand und Grenzen](#stand-und-grenzen)
@@ -85,6 +86,33 @@ Ausgabe-Token, Modell `claude-opus-5-5`. Projekt (Web-App zum Buchen von Lernrä
 <div align="center">
 <img src="04-Prototyp/pm_agent/assets/screenshots/planung-verlauf.jpg" width="820" alt="Verlauf eines Planungslaufs: Runde für Runde der Entwurf, die Änderungen seit der Runde davor und die Antwort der Prüfung">
 </div>
+
+## Kurssimulation
+
+**Was passiert, wenn vier Wochen lang niemand Fortschritt meldet?** Die vorbereitete
+Kurskopie zeigt denselben Plan mit 24 Aufgaben und derselben Deadline (18.12.2026)
+zu zwei Zeitpunkten. In beiden Fällen sind noch keine Stunden gebucht.
+
+| Stichtag | Aufgaben im Verzug | Prognose | Abstand zur Deadline |
+|---|---:|---|---|
+| 09.11.2026 · Projektstart | 0 | 16.12.2026 | 2 Arbeitstage Puffer |
+| 07.12.2026 · Kontrolllauf | 14 | 13.01.2027 | 18 Arbeitstage zu spät |
+
+Python plant die offene Arbeit ab dem Stichtag neu ein. Das prognostizierte Ende ist
+keine Zeitbuchung. Mit **„Mit heutigem Datum rechnen“** wechselt die Kurskopie zum
+aktuellen Kalendertag. Bei einer späteren Vorführung ändert sich daher die zweite Prognose.
+Die folgenden Bildschirmfotos zeigen frühere Projektstände.
+
+**Zwei echte Agentenläufe am 07.12.2026:** Die Planung lieferte in 71,2 Sekunden
+einen neuen Vorschlag mit 21 Aufgaben. Die Kontrolle prüfte in 8,7 Sekunden den
+bereits übernommenen Plan mit 24 Aufgaben und schlug sechs Gegenmaßnahmen vor.
+Die Zeiten stammen aus je einem Lauf. Ein Vorschlag ersetzt den Projektstand erst
+nach der Übernahme durch die Projektleitung.
+
+Für die Vorführung unter Windows in der vorbereiteten Kopie `Start-Kurs.cmd` öffnen.
+Der [Ablauf für zehn Minuten](04-Prototyp/pm_agent/docs/kurs.md) erklärt den Wechsel
+zwischen Live-Lauf und lokaler Historie. Ein frischer Klon enthält weder die Kursdaten
+noch die Protokolle. Dafür gilt der [Schnellstart](#schnellstart).
 
 ## Die Website
 
@@ -167,7 +195,7 @@ beiden Seiten macht ein Agent einen Vorschlag, den Python nur annimmt, wenn er j
 Verzug behandelt.
 
 Die Kontrolle sagt auch, was ein Verzug bedeutet. Die **Prognose** plant alles, was noch nicht
-fertig ist, ab heute neu ein und vergleicht das Ende mit Plan und Deadline. Im Beispiel unten
+fertig ist, ab dem Stichtag neu ein und vergleicht das Ende mit Plan und Deadline. Im Beispiel unten
 ist noch kein Fortschritt erfasst, acht Aufgaben sind über ihr geplantes Ende; die Folge ist ein
 Ende neun Arbeitstage nach Plan und sieben Arbeitstage nach der Deadline. Die Fortschrittstabelle der Durchführung zeigt dasselbe je
 Aufgabe: „Prognose Ende“ neben dem geplanten Ende. Darüber steht, was daraus für die Woche folgt:
@@ -178,7 +206,7 @@ wer in den nächsten fünf Arbeitstagen womit beginnt.
 </div>
 
 Von dort geht es zurück in die Planung: „Rest mit dem Agenten umplanen“ lädt die unfertigen Aufgaben
-als Plan ab heute, und das Gespräch mit dem Agenten beginnt mit genau dem Problem, das die Prognose
+als Plan ab dem Stichtag, und das Gespräch mit dem Agenten beginnt mit genau dem Problem, das die Prognose
 gezeigt hat. Wer den neuen Plan übernimmt, wählt, ob die bisherige Arbeit erhalten bleibt: Fertige
 Aufgaben und gebuchte Stunden zählen dann als frühere Arbeit in allen Kennzahlen und Berichten
 weiter.
@@ -195,7 +223,7 @@ Schlägt der Kontroll-Agent vor, Aufgaben einer anderen Person zu geben, rechnet
 das für das voraussichtliche Ende bedeutet. Das Ergebnis steht neben der Wirkung, die der Agent
 erwartet. Maßnahmen ohne Umverteilung sind als nicht nachrechenbar markiert.
 
-Dazu kommt die **Earned-Value-Analyse** nach der 0/100-Methode: Planwert bis heute,
+Dazu kommt die **Earned-Value-Analyse** nach der 0/100-Methode: Planwert bis zum Stichtag,
 Fertigstellungswert und Ist-Stunden, daraus SPI und CPI, mit der Kurve des Planwerts über die
 Laufzeit.
 
@@ -221,11 +249,15 @@ Arbeitsablauf.
 
 ### KI-Lab
 
-Ein eigener kleiner Server für den kontrollierten Vergleich: zwei Planungsfälle, einer ohne und
-einer mit KI-Hilfe, je sechs Auswahlfragen in acht Minuten, danach sechs Feedbackfragen und automatische Auswertung. Die Website startet ihn und
-bettet ihn ein. Das KI-Lab nutzt die OpenAI-kompatible Schnittstelle (über `OPENAI_BASE_URL`) und
-braucht nur die Python-Standardbibliothek. Mehr dazu in
-[`04-Prototyp/ki_lab`](04-Prototyp/ki_lab/README.md).
+Zwei Planungsfälle, einmal mit und einmal ohne KI. **Pro Runde bleiben acht Minuten**
+für zwei Blöcke mit je drei Auswahlfragen. Zu jeder Frage passt eine von vier Antworten.
+Nach dem ersten Block werden die Antworten gesperrt und der Fall ändert sich.
+Das Zeitlimit läuft weiter. Nach beiden Runden folgen insgesamt sechs Feedbackfragen.
+Erst dann sind die Punktzahlen beider Fälle sichtbar.
+
+Die Website startet das [KI-Lab](04-Prototyp/ki_lab/README.md) lokal und bettet es ein.
+Für die KI-Hilfe braucht der Studienserver `PM_MODEL` und `OPENAI_API_KEY`.
+Über `OPENAI_BASE_URL` lässt sich ein kompatibler Endpunkt verwenden.
 
 ## Schnellstart
 
@@ -251,8 +283,8 @@ uv run ruff check .
 uv run pytest
 ```
 
-Alle Tests laufen ohne Netz gegen eine nachgestellte API. Der eine Test gegen die echte API
-überspringt sich ohne Schlüssel.
+Ohne API-Schlüssel wird der kostenpflichtige Live-Test übersprungen. Die Browserprüfungen
+benötigen eine eigene [Testumgebung](04-Prototyp/pm_agent/README.md#entwicklung).
 
 Einzelheiten zu Seiten, Agenten und Entwicklung:
 [`04-Prototyp/pm_agent`](04-Prototyp/pm_agent/README.md).
@@ -274,6 +306,7 @@ Einzelheiten zu Seiten, Agenten und Entwicklung:
 
 | Teil | Stand |
 |---|---|
+| Kursversion vom 07.12.2026 | Lokal mit Chrome 855 Tests bestanden, ein Live-Test ohne Schlüssel übersprungen. KI-Lab mit 61 bestandenen Tests. Auf [Stand d58bd8d](https://github.com/minglu-prime/KI-gestuetztes-Projektmanagement/actions/runs/47871838271) liefen auch die Browserprüfungen mit Chromium, Firefox und WebKit erfolgreich. |
 | Wechsel zur OpenAI API (20./21.11.2026) | Agenten rufen die OpenAI Responses API auf (mit Reasoning). Am 20. und 21.11.2026 liefen alle elf Agenten und eine KI-Runde des KI-Labs je einmal ohne Fehler gegen den OpenAI-kompatiblen Endpunkt der Hochschule (`gpt-6-sol`), am 21.11. mit Längengrenzen für Freitexte ([Auswertung](03-Experiment/agentenlauf-2026-11-21/README.md)) |
 | Umplanung und Durchführung (23.11.2026) | je dreimal gegen `gpt-6-sol`: Die Zusammenfassung nennt das Enddatum der Prognose in 3 von 3 Läufen; die Umplanung verteilt bei einer Abwesenheit nur in 2 von 3 Läufen um, dann ohne Puffer und mit fehlenden Fähigkeiten ([Auswertung](03-Experiment/agentenlauf-2026-11-23/README.md)) |
 | Erster Plan mit dem Agenten | gegen die Claude API gelaufen (Protokolle vom 11.11. und 18.11.2026) |

@@ -5,11 +5,29 @@ Planungsphase von Softwareprojekten: Aufgaben zerlegen, Aufwand schätzen, nach 
 Verfügbarkeit zuweisen, Terminplan und Risiken ableiten. Die Projektleitung prüft und
 entscheidet.
 
-Stand: alle Schritte vom Projektauftrag bis zur Iteration als eigene Seiten, jeder mit dem Agenten
-als Vorschlag, deterministischer Prüfung und Entscheidung der Projektleitung. Alle Agenten liefen
-am 18.11.2026 einmal ohne Fehler gegen die Claude API. Seit dem 20.11.2026 rufen sie die
-OpenAI Responses API auf; gegen einen kompatiblen Endpunkt lief am selben Tag jeder Agent einmal. Das KI-Lab (Vergleichsexperiment,
-`../ki_lab`) ist eingebettet.
+Die Website begleitet das Projekt vom Auftrag bis zum nächsten Durchlauf.
+Die Agenten nutzen die OpenAI Responses API. Das eingebettete [KI-Lab](../ki_lab/README.md)
+vergleicht zwei Planungsfälle mit und ohne KI-Hilfe.
+
+## Kurssimulation unter Windows
+
+1. In einer separaten lokalen Projektkopie mit eingerichtetem `uv` und `.env` die Datei
+   `Start-Kurs.cmd` doppelt anklicken. Sie erstellt `logs/Historie.html` aus lokalen
+   Planungs- und Kontrollläufen und startet die Website auf `http://localhost:8518`.
+   Bei einem Netzausfall die bereits erzeugte HTML-Datei direkt öffnen.
+2. Für die Wiedergabe den Wert von `adopted` aus `data/projekt.json` ohne Anführungszeichen
+   in `data/kurs-start.txt` hinterlegen und die Seite neu laden. Nur der passende Plan
+   ohne Fortschritt oder spätere Entscheidungen startet am Projektbeginn.
+   Ohne passende Markierung rechnet die Website mit dem aktuellen Datum.
+3. In der Seitenleiste **„Mit heutigem Datum rechnen“** einschalten, um die Prognose
+   zu vergleichen. Bei einem Wechsel des Stichtags werden frühere Agentenvorschläge
+   für Status und Kontrolle aus der Ansicht entfernt. Die Protokolle bleiben erhalten.
+
+Zum Projektstart zeigt „Abschluss“ die ausstehenden Entscheidungen als Vorschau.
+Die Archivierung bleibt gesperrt, solange schwere Fehler offen sind oder eine
+Muss-Anforderung weder abgenommen noch begründet zurückgestellt wurde.
+Gespeicherter Fortschritt beendet die Wiedergabe. Projektdateien und Protokolle
+bleiben lokal. [Ablauf für die Vorführung](docs/kurs.md)
 
 ## Oberfläche
 
@@ -41,11 +59,11 @@ zeigt dann Mein Bereich, Projektstand, KI-Lab und Info. Die Seiten:
 | Umsetzen · Planung | Das Team, wie seine Mitglieder es eingetragen haben (nur lesend); Plan mit dem Agenten erstellen, prüfen, anpassen, exportieren, als Projekt übernehmen; je Projektwoche eine Demo, die Python gegen den Zeitplan prüft; optionaler Effizienzvergleich (mit vs. ohne Agent) |
 | Umsetzen · Durchführung | Wer in den nächsten fünf Arbeitstagen womit beginnt (aus der Prognose); Status, Fertigdatum, Ist-Stunden und geschätzter Rest je Aufgabe, wie das Team sie eingetragen hat, mit dem voraussichtlichen Ende je Aufgabe; der Agent schlägt Zusammenfassung und nächste Schritte vor; optionaler Effizienzvergleich; Statusbericht und Arbeitspaketbeschreibungen aus Vorlagen (`src/pm_agent/templates`) |
 | Umsetzen · Kontrolle · Test | Ergebnisse je Testfall eintragen; jeder fehlgeschlagene Fall braucht einen offenen Fehler (Schwere, Ursache, Aufgabe); ein Fehler öffnet seine Aufgabe auf Knopfdruck wieder, hält beim Beheben den Tag (`fixed_on`) fest und lässt sich wieder öffnen oder über „Eintrag“ ändern |
-| Umsetzen · Kontrolle | Sechs Reiter: Stand, Prognose, Plan und Ist, Kennzahlen, Demos, Agent und Bericht; beim Ankommen ist der Reiter gewählt, der die Ergebniszeile erklärt (Prognose, wenn das Ende das Problem ist, sonst Stand). Aufgaben im Verzug stehen einmal in einer Tabelle mit den Aufgaben, die auf sie warten. Wochen-Demos mit Rückblick (gezeigt?, was ging schief, Ursache, Maßnahme; Maßnahmen zum Abhaken, ein Haken lässt sich wieder entfernen); Plan/Ist-Vergleich, Verzug, Prognose des Endes (restliche Arbeit ab heute, mit den Aufgaben, die auf verspätete warten) und von dort der Weg zurück in die Planung: „Rest mit dem Agenten umplanen“ lädt die unfertigen Aufgaben als Plan ab heute; Earned Value nach der 0/100-Methode (Planwert, Fertigstellungswert, Ist-Stunden, SPI, CPI); Kosten bei gesetztem Stundensatz; der Agent bewertet den Stand und schlägt Gegenmaßnahmen vor, und wo eine Maßnahme Aufgaben umverteilt, rechnet Python ihre Wirkung auf die Prognose nach; optionaler Effizienzvergleich; Zeit und Token aller Agentenläufe sowie phasenübergreifende Übersicht und CSV-Export des Effizienzvergleichs (`logs/agent_vergleich.csv`); alles zusammen als Kontrollbericht aus einer Vorlage |
+| Umsetzen · Kontrolle | Sechs Reiter: Stand, Prognose, Plan und Ist, Kennzahlen, Demos, Agent und Bericht; beim Ankommen ist der Reiter gewählt, der die Ergebniszeile erklärt (Prognose, wenn das Ende das Problem ist, sonst Stand). Aufgaben im Verzug stehen einmal in einer Tabelle mit den Aufgaben, die auf sie warten. Wochen-Demos mit Rückblick (gezeigt?, was ging schief, Ursache, Maßnahme; Maßnahmen zum Abhaken, ein Haken lässt sich wieder entfernen); Plan/Ist-Vergleich, Verzug, Prognose des Endes (restliche Arbeit ab dem Stichtag, mit den Aufgaben, die auf verspätete warten) und von dort der Weg zurück in die Planung: „Rest mit dem Agenten umplanen“ lädt die unfertigen Aufgaben als Plan ab dem Stichtag; Earned Value nach der 0/100-Methode (Planwert, Fertigstellungswert, Ist-Stunden, SPI, CPI); Kosten bei gesetztem Stundensatz; der Agent bewertet den Stand und schlägt Gegenmaßnahmen vor, und wo eine Maßnahme Aufgaben umverteilt, rechnet Python ihre Wirkung auf die Prognose nach; optionaler Effizienzvergleich; Zeit und Token aller Agentenläufe sowie phasenübergreifende Übersicht und CSV-Export des Effizienzvergleichs (`logs/agent_vergleich.csv`); alles zusammen als Kontrollbericht aus einer Vorlage |
 | Umsetzen · Abschluss | Abnahme je Anforderung (Python schlägt aus Tests und Fehlern vor, die Projektleitung entscheidet; zurückgestellt nur mit Grund); Lessons Learned vom Agenten mit Bezug auf Fehler und Wochen; optionaler Effizienzvergleich; Abschlussbericht mit tatsächlichem Ende und den Aufgaben, die später fertig wurden als geplant. Reiter „Betrieb“ (optional): Betriebshandbuch je Baustein (Verantwortliche als Rolle, Bereitstellung, Überwachung, Rücknahme) und Störungen (lassen sich als behoben markieren, wieder öffnen und über „Eintrag“ ändern). Reiter „Nächster Durchlauf“: nächster Backlog mit Herkunft; ein neuer Durchlauf legt die Dateien unter `data/archiv/<Datum>` ab und beginnt ein Vorhaben mit dem Backlog |
 | Team · Mein Bereich | Eigene Fähigkeiten mit Stufe, Stunden pro Woche, Abwesenheit und Notiz; wer neu ist, trägt sich hier ins Team ein. Darunter die eigenen Aufgaben des übernommenen Plans: Status, Fertigdatum, Ist-Stunden, Rest und Notiz eintragen und speichern. Ein Link ins KI-Lab |
 | Team · Projektstand | Wo das ganze Projekt steht, für jedes Mitglied: Kacheln (Aufgaben, Fortschritt, im Verzug, voraussichtliches Ende), die geplanten Stunden je Person nach fertig, in Arbeit und offen, und Plan und Prognose je Aufgabe wie in der Kontrolle; nichts zu ändern |
-| KI-Lab | Zwei Runden mit je sechs Auswahlfragen in acht Minuten, danach sechs Feedbackfragen. Startet den Studienserver aus `../ki_lab` und zeigt ihn eingebettet |
+| KI-Lab | Zwei Runden mit je sechs Auswahlfragen in acht Minuten, nach beiden Runden insgesamt sechs Feedbackfragen. Startet den Studienserver aus `../ki_lab` und zeigt ihn eingebettet |
 | Info · Über uns, Impressum | Projektkontext; Impressumsangaben trägt das Team noch ein |
 
 Über jeder Seite einer Phase steht der Projektpfad mit allen neun Schritten (Projektauftrag →
@@ -186,7 +204,7 @@ WebKit und überspringt sich ohne `PM_BROWSERS`. Lokal mit installiertem Chrome:
 
 ```bash
 uv sync --group browser
-PM_BROWSERS=chrome uv run pytest tests/test_browsers.py
+PM_BROWSERS=chrome uv run --group browser pytest tests/test_browsers.py
 ```
 
 ## Datenschutz
