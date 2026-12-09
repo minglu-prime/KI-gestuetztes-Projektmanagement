@@ -7,9 +7,11 @@ and asks its health endpoint. No Streamlit in here.
 import atexit
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -27,9 +29,23 @@ class LabError(RuntimeError):
     """The lab cannot be started or reached. The message is German and meant for the user."""
 
 
-def health(port: int | None = None) -> dict[str, Any] | None:
+def health(port: int | None = None, *, probe: bool = True) -> dict[str, Any] | None:
     """The lab's status, or None if nothing listens on the port (default: PORT)."""
     port = port or PORT
+    # Windows retries refused loopback connections for two seconds. A free exclusive
+    # bind proves there is no listener. Never race our own child while it starts.
+    if probe and os.name == "nt" and _starting.acquire(blocking=False):
+        try:
+            with socket.socket() as sock:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+                try:
+                    sock.bind(("127.0.0.1", port))
+                except OSError:
+                    # Occupied or reserved port: the HTTP response must identify the server.
+                    return health(port, probe=False)
+                return None
+        finally:
+            _starting.release()
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as response:
             status = json.load(response)
@@ -63,14 +79,39 @@ def allows_frame(origin: str, port: int | None = None) -> bool:
     return origin in ancestors
 
 
+_starting = threading.RLock()
+_started_config: tuple | None = None
+
+
 def start(
+    frame_origins: list[str], port: int | None = None, db: Path | None = None, wait: float = 15
+) -> None:
+    global _started_config
+    config = (tuple(frame_origins), port or PORT, db)
+    with _starting:
+        if started_here():
+            if config == _started_config and health(port) is not None:
+                return
+            raise LabError("Ein anderes KI-Lab läuft bereits. Bitte zuerst beenden.")
+        if health(port) is not None:
+            raise LabError("Auf diesem Port läuft bereits ein KI-Lab.")
+        _start(frame_origins, port, db, wait)
+        _started_config = config
+
+
+def _start(
     frame_origins: list[str], port: int | None = None, db: Path | None = None, wait: float = 15
 ) -> None:
     """Run the lab as a child process and return once it answers. `frame_origins` are the
     pages that may show it in a frame; the lab accepts only pages on this computer."""
     global _process, _messages
     port = port or PORT
-    command = [sys.executable, "server.py", "--port", str(port)]
+    # The lab uses only the standard library. On Windows own the interpreter
+    # directly: terminating the venv redirector can leave its server behind.
+    executable = (
+        getattr(sys, "_base_executable", sys.executable) if os.name == "nt" else sys.executable
+    )
+    command = [executable, "server.py", "--port", str(port)]
     for origin in frame_origins:
         command += ["--allow-frame", origin]
     if db is not None:
@@ -99,7 +140,7 @@ def start(
             messages.close()
             reason = said[-1] if said else f"Exit-Code {process.returncode}"
             raise LabError(f"Das KI-Lab hat sich beim Start beendet: {reason}")
-        if health(port) is not None:
+        if health(port, probe=False) is not None:
             _process, _messages = process, messages
             return
         time.sleep(0.2)
@@ -116,6 +157,11 @@ def started_here() -> bool:
 
 def stop() -> None:
     """End the lab this program started. A lab started elsewhere is left alone."""
+    with _starting:
+        _stop()
+
+
+def _stop():
     global _process, _messages
     if _process is None:
         return

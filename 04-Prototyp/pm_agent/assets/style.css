@@ -857,7 +857,7 @@
 }
 
 /* Keep a second click from interrupting an active run. */
-body:has(.run-think, .run-back) [data-testid="stButton"] button {
+body:has(.run-think, .run-back) [data-testid="stButton"] button:not(.st-key-cancel_agent button) {
   pointer-events: none;
   opacity: .6;
 }

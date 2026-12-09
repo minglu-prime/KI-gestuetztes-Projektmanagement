@@ -10,9 +10,9 @@ const error = message => { $('error').textContent = message; $('error').hidden =
 const active = () => state?.rounds.find(r => r.status === 'active');
 const backupKey = () => 'pm-draft-' + token + '-' + active()?.case_id + '-' + active()?.stage;
 function context() { const r = state?.rounds.find(r=>r.status==='active' || r.status==='ready'); return r ? {case_id:r.case_id,stage:r.stage} : null; }
-async function api(path, body, sessionToken=token) {
+async function api(path, body, sessionToken=token, signal) {
   if(body && ['start','save','plan','submit','ai'].includes(path)) body={...body,_context:body._context || context()};
-  const response = await fetch('/api/' + path, {method: body === undefined ? 'GET' : 'POST',
+  const response = await fetch('/api/' + path, {signal, method: body === undefined ? 'GET' : 'POST',
     headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + sessionToken},
     ...(body === undefined ? {} : {body:JSON.stringify(body)})});
   const value = await response.json();
@@ -163,9 +163,26 @@ function startClock() {
     if (seconds===0) { clearInterval(tick); load().catch(err=>error(err.message)); }
   };
   update(); tick=setInterval(update,500);
+  const currentGeneration=generation, requestToken=token;
+  let polling=false;
   poll=setInterval(async()=>{
-    try { const next=await api('session'); if (!next.case) { state=next; dirty=false; render(); } else { deadline=Date.now()+next.remaining_seconds*1000; } }
-    catch(err) { error('Verbindung unterbrochen. Lokalen Entwurf behalten; erneut speichern. '+err.message); }
+    if (polling || generation!==currentGeneration) return;
+    polling=true;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    try {
+      const next=await api('clock',undefined,requestToken,controller.signal);
+      if (generation!==currentGeneration || token!==requestToken) return;
+      if (next.case_id!==active()?.case_id || next.stage!==active()?.stage) {
+        const updated=await api('session',undefined,requestToken,controller.signal);
+        if (generation!==currentGeneration || token!==requestToken) return;
+        state=updated; dirty=false; render();
+      } else {
+        deadline=Date.now()+next.remaining_seconds*1000;
+      }
+    } catch(err) {
+      if (generation===currentGeneration) error('Verbindung unterbrochen. Lokalen Entwurf behalten; erneut speichern. '+err.message);
+    } finally { clearTimeout(timeout); polling=false; }
   },10000);
 }
 function between() {

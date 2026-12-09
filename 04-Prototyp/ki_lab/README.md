@@ -5,6 +5,15 @@ mit KI-Hilfe. Pro Runde gibt es acht Minuten für sechs Auswahlfragen. Nach beid
 folgen insgesamt sechs Feedbackfragen. Der Code stammt aus Pull Request 12
 (`feat/pm-experiment-lab`) und braucht nur die Python-Standardbibliothek (Python 3.11+).
 
+## Gleichzeitige Zugriffe
+
+Der lokale Server stellt bis zu 64 Verbindungen in die Warteschlange und begrenzt
+gleichzeitig bearbeitete Anfragen. Das ist keine Zusage für 64 Teilnehmende.
+Die Uhr fragt alle zehn Sekunden nur Fall, Abschnitt und Restzeit ab.
+Bei einem Wechsel lädt der Browser den vollständigen Stand neu. Maßgeblich
+bleibt die Frist auf dem Server. Nur JavaScript und CSS verwenden ETags.
+Sitzungsdaten und Antworten werden nicht im HTTP-Cache abgelegt.
+
 ## Kurztest
 
 Je Block drei Fragen mit je einer richtigen Antwort aus vier Optionen. Nach dem Sperren des ersten Blocks erscheinen die Änderungen. Beide Blöcke teilen ein Zeitlimit. Die Punktzahlen erscheinen nach Runde zwei. Für neue private Fälle die Struktur von cases.json inklusive questions, survey und Übung übernehmen. correct ist der nullbasierte Index der richtigen Option. Lösungen bleiben serverseitig. Private Materialien vor der Freigabe prüfen.

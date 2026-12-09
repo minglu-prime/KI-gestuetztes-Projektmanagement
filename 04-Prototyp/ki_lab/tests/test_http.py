@@ -43,6 +43,56 @@ class HttpServerCase(unittest.TestCase):
             return error.code, error.read()
 
 class QuizHttpTests(HttpServerCase):
+    def test_concurrent_pilot_saves_and_reconnect(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        users = 30
+        barrier = threading.Barrier(users, timeout=30)
+
+        def participate(index):
+            token = self.lab.create(group=1, pilot=True)['token']
+            started = self.lab.start(token, consent=True, pm_experience='wenig', ai_experience='oft')
+            active = next(r for r in started['rounds'] if r['status'] == 'active')
+            context = {'case_id': active['case_id'], 'stage': active['stage']}
+            draft = {'plan': json.dumps([index % 4, (index // 4) % 4, index // 16]),
+                     'risks': '', '_context': context}
+            barrier.wait()
+            self.assertEqual(self.request('/api/save', draft, token)[0], 200)
+            status, clock = self.request('/api/clock', token=token)
+            self.assertEqual(status, 200)
+            self.assertLess(len(clock), len(json.dumps(started)))
+            status, body = self.request('/api/session', token=token)
+            self.assertEqual(status, 200)
+            saved = json.loads(body)['rounds'][0]['draft']
+            self.assertEqual(json.loads(saved['plan']), json.loads(draft['plan']))
+            self.assertEqual(self.request('/api/plan', draft, token)[0], 200)
+            self.assertEqual(self.request('/api/save', draft, token)[0], 409)
+            final = dict(draft, risks=draft['plan'], _context=dict(context, stage='risks'))
+            self.assertEqual(self.request('/api/submit', final, token)[0], 200)
+            self.assertEqual(self.request('/api/submit', final, token)[0], 409)
+            self.assertIsNone(self.lab.clock_status(token)['case_id'])
+
+        with ThreadPoolExecutor(max_workers=users) as pool:
+            list(pool.map(participate, range(users)))
+
+    def test_only_public_assets_can_be_revalidated(self):
+        for path in ('/app.js','/style.css'):
+            with urllib.request.urlopen(self.url+path) as response:
+                tag = response.headers['ETag']
+                self.assertTrue(tag)
+            self.assertEqual(self.request(path, **{'If-None-Match': tag}), (304, b''))
+        with urllib.request.urlopen(self.url+'/api/health') as response:
+            self.assertEqual(response.headers['Cache-Control'], 'no-store')
+            self.assertNotIn('ETag', response.headers)
+
+    def test_clock_requires_auth_and_limits_response(self):
+        self.assertEqual(self.request('/api/clock')[0], 401)
+        token = json.loads(self.request('/api/pilot', {'group': 1})[1])['token']
+        status, body = self.request('/api/clock', token=token)
+        self.assertEqual(status, 200)
+        self.assertEqual(set(json.loads(body)), {'case_id', 'stage', 'remaining_seconds'})
+        self.assertGreaterEqual(self.server.request_queue_size, 64)
+
     def test_new_pilot_uses_quiz_and_hides_answers(self):
         token = json.loads(self.request('/api/pilot', {'group': 1})[1])['token']
         status, body = self.request('/api/start', {

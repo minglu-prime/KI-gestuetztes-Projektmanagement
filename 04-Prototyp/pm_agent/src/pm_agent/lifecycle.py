@@ -38,6 +38,7 @@ from pm_agent.models import (
     Requirements,
     Step,
 )
+from pm_agent.storage import atomic_write, exclusive
 from pm_agent.tools import Submission
 from pm_agent.tracking import CasePlan, _fill, as_shown
 from pm_agent.workbench import DATA_DIR, InputError, _cell, _date, _md, _reason
@@ -108,12 +109,12 @@ def load(path: Path | None = None) -> Lifecycle | None:
 def save(life: Lifecycle, path: Path | None = None) -> None:
     path = path or FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(life.model_dump_json(indent=2), encoding="utf-8")
+    atomic_write(path, life.model_dump_json(indent=2))
 
 
 def save_if_current(old: Lifecycle | None, new: Lifecycle) -> None:
-    """Compare and save within one Streamlit process. None permits replacing an unreadable file."""
-    with WRITE_LOCK:
+    """Compare and save under the shared file lock. None permits replacing an unreadable file."""
+    with WRITE_LOCK, exclusive(FILE):
         try:
             current = load()
         except InputError:

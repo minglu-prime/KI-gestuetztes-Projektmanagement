@@ -16,6 +16,7 @@ import pandas as pd
 import streamlit as st
 
 from pm_agent import closing, lifecycle
+from pm_agent import tracking as project_store
 from pm_agent.closing import (
     LESSON_COLUMNS,
     OPERATION_COLUMNS,
@@ -30,6 +31,7 @@ from pm_agent.closing import (
     signoff_rows,
 )
 from pm_agent.models import Lesson, Lessons, Requirement
+from pm_agent.storage import exclusive
 from pm_agent.tracking import (
     PROJECT_WRITE_LOCK,
     Incident,
@@ -510,7 +512,12 @@ with next_tab:
         )
         if start and sure and not blocking:
             try:
-                with lifecycle.WRITE_LOCK, PROJECT_WRITE_LOCK:
+                with (
+                    lifecycle.WRITE_LOCK,
+                    PROJECT_WRITE_LOCK,
+                    exclusive(lifecycle.FILE),
+                    exclusive(project_store.PROJECT_FILE),
+                ):
                     require_current(tracking)
                     folder = closing.start_next_run(tracking, datetime.now(), DATA_DIR / "archiv")
             except InputError as err:

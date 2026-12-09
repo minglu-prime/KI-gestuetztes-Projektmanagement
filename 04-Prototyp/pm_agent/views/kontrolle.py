@@ -102,7 +102,7 @@ if tracking is not None:
     verdict(*forecast_verdict(outlook, tracking.project.deadline, result))
     if state.get("page_changed"):  # set by app.py: on arrival, the tab the verdict is about
         state.kontrolle_tab = arrival_tab(outlook)
-    # on_change="rerun" keeps the choice in the session state; every tab is still drawn.
+    # Keep the selected tab in session state. Only build visible charts.
     stand, prognose, plan_ist, numbers, demos, agent_tab = st.tabs(
         TABS, key="kontrolle_tab", on_change="rerun"
     )
@@ -191,7 +191,8 @@ if tracking is not None:
                 "du, ob fertige Aufgaben und erfasste Stunden als frühere Arbeit bleiben."
             )
 
-            st.altair_chart(forecast_chart(tracking, result, outlook), width="stretch")
+            if prognose.open:
+                st.altair_chart(forecast_chart(tracking, result, outlook), width="stretch")
             st.caption(
                 "Annahme: Die restliche Arbeit beginnt heute. Als Nächstes kommt, was am "
                 "frühesten beginnen kann; bei Gleichstand Begonnenes vor Offenem. Eine offene "
@@ -217,59 +218,60 @@ if tracking is not None:
         if value.cost_index is None:
             st.caption(f"CPI: {NO_COST_INDEX}.")
 
-        kinds = ["Planwert", "Fertigstellungswert", "Ist-Stunden"]
-        colour = alt.Color(
-            "Wert:N",
-            sort=kinds,
-            legend=LEGEND,
-            scale=alt.Scale(domain=kinds, range=["#90ad9a", "#23654c", "#ba8d42"]),
-        )
-        curve = (
-            alt.Chart(pd.DataFrame(planned_curve(tracking)).assign(Wert=kinds[0]))
-            # With points: a plan of one day has no line to draw.
-            .mark_line(point=True)
-            .encode(
-                x=alt.X("Tag:T", title=None, axis=alt.Axis(format="%d.%m.")),
-                y=alt.Y("Stunden:Q", title="Stunden"),
-                color=colour,
-                tooltip=[
-                    alt.Tooltip("Tag:T", format="%d.%m.%Y"),
-                    "Wert",
-                    alt.Tooltip("Stunden:Q", format=".1f"),
-                ],
+        if numbers.open:
+            kinds = ["Planwert", "Fertigstellungswert", "Ist-Stunden"]
+            colour = alt.Color(
+                "Wert:N",
+                sort=kinds,
+                legend=LEGEND,
+                scale=alt.Scale(domain=kinds, range=["#90ad9a", "#23654c", "#ba8d42"]),
             )
-        )
-        now = (
-            alt.Chart(
-                pd.DataFrame(
-                    {
-                        "Tag": [result.today, result.today],
-                        "Stunden": [value.earned, value.actual],
-                        "Wert": kinds[1:],
-                    }
+            curve = (
+                alt.Chart(pd.DataFrame(planned_curve(tracking)).assign(Wert=kinds[0]))
+                # With points: a plan of one day has no line to draw.
+                .mark_line(point=True)
+                .encode(
+                    x=alt.X("Tag:T", title=None, axis=alt.Axis(format="%d.%m.")),
+                    y=alt.Y("Stunden:Q", title="Stunden"),
+                    color=colour,
+                    tooltip=[
+                        alt.Tooltip("Tag:T", format="%d.%m.%Y"),
+                        "Wert",
+                        alt.Tooltip("Stunden:Q", format=".1f"),
+                    ],
                 )
             )
-            .mark_point(size=140, filled=True, opacity=1)
-            .encode(
-                x="Tag:T",
-                y="Stunden:Q",
-                color=colour,
-                tooltip=[
-                    alt.Tooltip("Tag:T", format="%d.%m.%Y"),
-                    "Wert",
-                    alt.Tooltip("Stunden:Q", format=".1f"),
-                ],
+            now = (
+                alt.Chart(
+                    pd.DataFrame(
+                        {
+                            "Tag": [result.today, result.today],
+                            "Stunden": [value.earned, value.actual],
+                            "Wert": kinds[1:],
+                        }
+                    )
+                )
+                .mark_point(size=140, filled=True, opacity=1)
+                .encode(
+                    x="Tag:T",
+                    y="Stunden:Q",
+                    color=colour,
+                    tooltip=[
+                        alt.Tooltip("Tag:T", format="%d.%m.%Y"),
+                        "Wert",
+                        alt.Tooltip("Stunden:Q", format=".1f"),
+                    ],
+                )
             )
-        )
-        st.altair_chart(
-            on_panel(
-                curve + now,
-                "Liniendiagramm: der Planwert in Stunden über die Tage des Projekts, dazu "
-                "als Punkte Fertigstellungswert und Ist-Stunden von heute. Die Werte von "
-                "heute stehen in den Kacheln darüber.",
-            ),
-            width="stretch",
-        )
+            st.altair_chart(
+                on_panel(
+                    curve + now,
+                    "Liniendiagramm: der Planwert in Stunden über die Tage des Projekts, dazu "
+                    "als Punkte Fertigstellungswert und Ist-Stunden von heute. Die Werte von "
+                    "heute stehen in den Kacheln darüber.",
+                ),
+                width="stretch",
+            )
         st.caption(
             "Die Linie ist der Planwert: was laut Plan bis zum Ende jedes Tages erledigt sein "
             "sollte. Die Punkte zeigen heute. SPI ist Fertigstellungswert durch Planwert, CPI "
@@ -295,25 +297,29 @@ if tracking is not None:
                 for t in result.tasks
             ]
         )
-        bars = per_task.melt(
-            id_vars="ID", value_vars=["Plan (h)", "Ist (h)"], var_name="Art", value_name="Stunden"
-        )
-        st.altair_chart(
-            on_panel(
-                alt.Chart(bars)
-                .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
-                .encode(
-                    x=alt.X("ID:N", sort=None, title="Aufgabe"),
-                    xOffset=alt.XOffset("Art:N", sort=["Plan (h)", "Ist (h)"]),
-                    y=alt.Y("Stunden:Q"),
-                    color=alt.Color("Art:N", sort=["Plan (h)", "Ist (h)"], legend=LEGEND),
-                    tooltip=["ID", "Art", "Stunden"],
+        if plan_ist.open:
+            bars = per_task.melt(
+                id_vars="ID",
+                value_vars=["Plan (h)", "Ist (h)"],
+                var_name="Art",
+                value_name="Stunden",
+            )
+            st.altair_chart(
+                on_panel(
+                    alt.Chart(bars)
+                    .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+                    .encode(
+                        x=alt.X("ID:N", sort=None, title="Aufgabe"),
+                        xOffset=alt.XOffset("Art:N", sort=["Plan (h)", "Ist (h)"]),
+                        y=alt.Y("Stunden:Q"),
+                        color=alt.Color("Art:N", sort=["Plan (h)", "Ist (h)"], legend=LEGEND),
+                        tooltip=["ID", "Art", "Stunden"],
+                    ),
+                    "Säulendiagramm: je Aufgabe die geplanten und die erfassten Stunden "
+                    "nebeneinander. Dieselben Zahlen stehen in der Tabelle darunter.",
                 ),
-                "Säulendiagramm: je Aufgabe die geplanten und die erfassten Stunden "
-                "nebeneinander. Dieselben Zahlen stehen in der Tabelle darunter.",
-            ),
-            width="stretch",
-        )
+                width="stretch",
+            )
         st.dataframe(per_task, hide_index=True)
         if tracking.history:
             st.caption(

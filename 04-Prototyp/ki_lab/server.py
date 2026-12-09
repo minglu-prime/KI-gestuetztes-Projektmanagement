@@ -1,5 +1,7 @@
 """Loopback-only participant server; operator functions are CLI-only."""
 import argparse
+import hashlib
+import threading
 import json
 import re
 import socket
@@ -11,6 +13,30 @@ from lab import ROOT, Lab, Problem
 
 class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
+    request_queue_size = 64
+
+    def __init__(self, *args, **kwargs):
+        self.slots = threading.BoundedSemaphore(self.request_queue_size)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            try:
+                request.sendall(b"HTTP/1.0 503 Service Unavailable\r\nRetry-After: 1\r\nContent-Length: 0\r\n\r\n")
+            finally:
+                self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
 
     def server_bind(self):
         if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
@@ -26,15 +52,24 @@ def make_server(lab, port=8874, frame_ancestors=()):
     ancestors = ' '.join(frame_ancestors) or "'none'"
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 60
         def log_message(self, fmt, *args):
             pass  # Do not log bearer tokens or participant content.
 
-        def send(self, status, value, content_type='application/json; charset=utf-8'):
+        def send(self, status, value, content_type='application/json; charset=utf-8', etag=None):
+            if etag and self.headers.get('If-None-Match') == etag:
+                self.send_response(304)
+                self.send_header('ETag', etag)
+                self.send_header('Cache-Control', 'private, no-cache')
+                self.end_headers()
+                return
             body = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode('utf-8')
             self.send_response(status)
             self.send_header('Content-Type', content_type)
             self.send_header('Content-Length', str(len(body)))
-            self.send_header('Cache-Control', 'no-store')
+            if etag:
+                self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'private, no-cache' if etag else 'no-store')
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors " + ancestors + "; base-uri 'none'; form-action 'self'")
@@ -63,12 +98,16 @@ def make_server(lab, port=8874, frame_ancestors=()):
                           '/style.css': ('style.css', 'text/css')}
                 if path in static:
                     name, mime = static[path]
-                    self.send(200, (ROOT / 'web' / name).read_bytes(), mime + '; charset=utf-8')
+                    content = (ROOT / 'web' / name).read_bytes()
+                    etag = '"' + hashlib.sha256(content).hexdigest() + '"' if path != '/' else None
+                    self.send(200, content, mime + '; charset=utf-8', etag)
                 elif path == '/api/health':
                     self.send(200, {'ok': True, 'ai_configured': bool(lab.api_key and lab.model),
                                     'model': lab.model, 'case_version': lab.materials['version'],
                                     'protocol_version': lab.config()['protocol_version'],
                                     'limit_seconds': lab.config()['limit_seconds']})
+                elif path == '/api/clock':
+                    self.send(200, lab.clock_status(self.token()))
                 elif path in ('/api/session', '/api/export'):
                     self.send(200, lab.view(self.token()))
                 else:

@@ -21,6 +21,16 @@ class LabTests(unittest.TestCase):
     def start(self, token):
         return self.lab.start(token, consent=True, pm_experience='wenig', ai_experience='oft')
 
+    def test_clock_poll_omits_material_and_expires_on_time(self):
+        token = self.create()
+        self.start(token)
+        clock = self.lab.clock_status(token)
+        self.assertEqual(set(clock), {'remaining_seconds', 'case_id', 'stage'})
+        self.assertGreater(clock['remaining_seconds'], 0)
+        self.now += clock['remaining_seconds'] + 1
+        self.assertIsNone(self.lab.clock_status(token)['case_id'])
+        self.assertEqual(self.lab.view(token)['rounds'][0]['status'], 'timed_out')
+
     def test_cases_hidden_until_start_and_start_does_not_reset_clock(self):
         token = self.create()
         self.assertIsNone(self.lab.view(token)['case'])

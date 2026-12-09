@@ -7,8 +7,11 @@ progress. The file lives in data/ like the team file: it holds personal data and
 
 import json
 import math
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import lru_cache, wraps
 from itertools import islice
 from pathlib import Path
 from string import Template
@@ -39,6 +42,7 @@ from pm_agent.planning import (
     project_weeks,
     working_shift,
 )
+from pm_agent.storage import atomic_write, exclusive
 from pm_agent.workbench import (
     DATA_DIR,
     InputError,
@@ -778,7 +782,7 @@ def save(tracking: Tracking, path: Path | None = None) -> None:
     path = path or PROJECT_FILE  # read at call time: tests point it to a temporary folder
     with PROJECT_WRITE_LOCK:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(tracking.model_dump_json(indent=2), encoding="utf-8")
+        atomic_write(path, tracking.model_dump_json(indent=2))
 
 
 def require_current(expected: Tracking | None, *, replace_unreadable: bool = False) -> None:
@@ -794,7 +798,7 @@ def require_current(expected: Tracking | None, *, replace_unreadable: bool = Fal
 
 
 def save_if_current(old: Tracking, new: Tracking) -> None:
-    with PROJECT_WRITE_LOCK:
+    with PROJECT_WRITE_LOCK, exclusive(PROJECT_FILE):
         require_current(old)
         save(new)
 
@@ -964,8 +968,51 @@ def member_status_hours(evaluation: Evaluation) -> list[dict[str, Any]]:
     ]
 
 
+_page: ContextVar[dict | None] = ContextVar("project_calculations", default=None)
+
+
+@contextmanager
+def calculations():
+    """Share read-only projections only during a single page execution."""
+    token = _page.set({})
+    try:
+        yield
+    finally:
+        _page.reset(token)
+
+
+def _projection(fn):
+    @wraps(fn)
+    def compute(tracking, *args, **kwargs):
+        cache = _page.get()
+        if cache is None or kwargs or len(args) > 1:
+            return fn(tracking, *args, **kwargs)
+        team_version = None
+        if fn.__name__ == "forecast":
+            try:
+                file = workbench.TEAM_FILE.stat()
+                team_version = (file.st_ino, file.st_size, file.st_mtime_ns)
+            except FileNotFoundError:
+                team_version = None
+            except OSError:
+                # current_team reports the actual read error through the regular forecast.
+                return fn(tracking, *args, **kwargs)
+        key = (fn, tracking.model_dump_json(), args, team_version)
+        if key not in cache:
+            cache[key] = fn(tracking, *args)
+        return cache[key]
+
+    return compute
+
+
+@_projection
+def _baseline(tracking: Tracking):
+    return check_plan(tracking.plan, tracking.team, tracking.project, dates_only=True)
+
+
+@_projection
 def evaluate(tracking: Tracking, today: date) -> Evaluation:
-    schedule = check_plan(tracking.plan, tracking.team, tracking.project, dates_only=True).schedule
+    schedule = _baseline(tracking).schedule
     dates = {s.task_id: s for s in schedule}
     tasks = []
     for task in tracking.plan.tasks:
@@ -1030,6 +1077,7 @@ class EarnedValue:
         return self.earned / self.actual if self.actual else None
 
 
+@_projection
 def planned_curve(tracking: Tracking) -> list[dict[str, Any]]:
     """The planned value over the plan: the hours the plan wanted done by the end of a
     workday (planning.planned_work). Only the days where the curve bends, and the first and
@@ -1229,6 +1277,7 @@ def current_team(tracking: Tracking, team: list[Member] | None = None) -> list[M
     return merged
 
 
+@_projection
 def forecast(tracking: Tracking, today: date, reassign: dict[str, str] | None = None) -> Forecast:
     """Schedule what is not finished (rest_plan) from today on and compare it with the plan.
     The same scheduling as for the plan itself (planning.check_plan), so both ends are
@@ -1237,7 +1286,7 @@ def forecast(tracking: Tracking, today: date, reassign: dict[str, str] | None = 
     `reassign` (task ID -> member) answers "what if": the forecast with these unfinished tasks
     given to someone else. The names must be team members."""
     project, plan = tracking.project, tracking.plan
-    planned_end = check_plan(plan, tracking.team, project, dates_only=True).end_date
+    planned_end = _baseline(tracking).end_date
     rest = rest_plan(tracking, reassign)
     if rest is None:
         return Forecast(
@@ -1822,6 +1871,33 @@ def work_packages(tracking: Tracking, today: date | None = None) -> str:
     )
 
 
+@lru_cache(maxsize=512)
+def _run_summary(path: Path, agent: str, version: tuple[int, int, int]) -> dict[str, Any]:
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(record, dict) or not isinstance(record.get("rounds", []), list):
+        raise ValueError("Ungültiges Protokollformat")
+    usages = [r.get("usage", {}) for r in record.get("rounds", [])]
+    outcome = record.get("outcome", "error")
+    return {
+        "Lauf": path.name,
+        "Agent": agent,
+        "Ergebnis": "Fehler" if outcome == "error" else outcome.capitalize(),
+        "Dauer (s)": record.get("seconds"),
+        "Runden": len(usages),
+        # Cached parts of the history are input too; the API reports them separately.
+        "Eingabe-Token": sum(
+            u.get(key, 0)
+            for u in usages
+            for key in (
+                "input_tokens",
+                "cache_creation_input_tokens",
+                "cache_read_input_tokens",
+            )
+        ),
+        "Ausgabe-Token": sum(u.get("output_tokens", 0) for u in usages),
+    }
+
+
 def agent_runs(log_dir: Path | None = None) -> list[dict[str, Any]]:
     """What every logged agent run cost in time and tokens, newest first. Failed runs count
     too: they also took time and tokens."""
@@ -1833,10 +1909,10 @@ def agent_runs(log_dir: Path | None = None) -> list[dict[str, Any]]:
     runs = []
     for _, agent, path in sorted(paths, key=lambda item: item[0], reverse=True):
         try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            if not isinstance(record, dict):
-                raise ValueError("kein JSON-Objekt")
-        except (OSError, ValueError) as err:
+            stat = path.stat()
+            version = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            runs.append(_run_summary(path, agent, version).copy())
+        except (OSError, ValueError, TypeError, AttributeError) as err:
             # A log cut off while it was written. It stays in the overview with the reason;
             # its time and tokens are not known.
             runs.append(
@@ -1851,28 +1927,6 @@ def agent_runs(log_dir: Path | None = None) -> list[dict[str, Any]]:
                 }
             )
             continue
-        usages = [r.get("usage", {}) for r in record.get("rounds", [])]
-        outcome = record.get("outcome", "error")
-        runs.append(
-            {
-                "Lauf": path.name,
-                "Agent": agent,
-                "Ergebnis": "Fehler" if outcome == "error" else outcome.capitalize(),
-                "Dauer (s)": record.get("seconds"),
-                "Runden": len(usages),
-                # Cached parts of the history are input too; the API reports them separately.
-                "Eingabe-Token": sum(
-                    u.get(key, 0)
-                    for u in usages
-                    for key in (
-                        "input_tokens",
-                        "cache_creation_input_tokens",
-                        "cache_read_input_tokens",
-                    )
-                ),
-                "Ausgabe-Token": sum(u.get("output_tokens", 0) for u in usages),
-            }
-        )
     return runs
 
 
