@@ -106,6 +106,11 @@ def _start(
     pages that may show it in a frame; the lab accepts only pages on this computer."""
     global _process, _messages
     port = port or PORT
+    if not (KI_LAB_DIR / "server.py").is_file():
+        raise LabError(
+            "Das KI-Lab konnte nicht gestartet werden. ki_lab/server.py fehlt. "
+            "Kopiere den vollständigen Ordner ki_lab neben pm_agent unter 04-Prototyp."
+        )
     # The lab uses only the standard library. On Windows own the interpreter
     # directly: terminating the venv redirector can leave its server behind.
     executable = (

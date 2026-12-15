@@ -19,6 +19,7 @@ from itertools import islice
 from pathlib import Path
 from typing import Any
 
+import xlsxwriter
 from pydantic import ValidationError
 
 from pm_agent import agent as agents
@@ -898,6 +899,48 @@ def demo_rows(plan: Plan, result: CheckResult, project: Project) -> list[dict[st
             }
         )
     return rows
+
+
+def to_xlsx(plan: Plan, result: CheckResult) -> bytes:
+    """Keep the schedule compact and link both sheets by stable task ID."""
+    out = io.BytesIO()
+    dates = {s.task_id: s for s in result.schedule}
+    options = {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False}
+    with xlsxwriter.Workbook(out, options) as book:
+        header = book.add_format(
+            {"bg_color": "#175640", "font_color": "white", "bold": True, "valign": "vcenter"}
+        )
+        day = book.add_format({"num_format": "dd.mm.yyyy"})
+        wrap = book.add_format({"text_wrap": True, "valign": "top"})
+        main = book.add_worksheet("Projektplan")
+        details = book.add_worksheet("Details")
+        fields = ["ID", "Aufgabe", *PLAN_COLUMNS[4:]]
+        for sheet, titles, widths in (
+            (
+                main,
+                ["Aufgabe", "Person", "Aufwand (h)", "Start", "Ende", "ID"],
+                [42, 23, 17, 16, 16, 14],
+            ),
+            (details, fields, [14, 36, 22, 24, 24, 65]),
+        ):
+            sheet.freeze_panes(1, 1)
+            sheet.set_row(0, 25)
+            sheet.write_row(0, 0, titles, header)
+            sheet.autofilter(0, 0, len(plan.tasks), len(titles) - 1)
+            for col, width in enumerate(widths):
+                sheet.set_column(col, col, width)
+        for i, row in enumerate(plan_rows(plan), 1):
+            slot = dates.get(row["ID"])
+            main.write_string(i, 0, row["Aufgabe"], wrap)
+            main.write_string(i, 1, row["Person"], wrap)
+            main.write_number(i, 2, row["Stunden"])
+            if slot:
+                main.write_datetime(i, 3, slot.start, day)
+                main.write_datetime(i, 4, slot.end, day)
+            main.write_string(i, 5, row["ID"], wrap)
+            for col, key in enumerate(fields):
+                details.write_string(i, col, row[key], wrap)
+    return out.getvalue()
 
 
 def to_csv(plan: Plan, result: CheckResult) -> str:

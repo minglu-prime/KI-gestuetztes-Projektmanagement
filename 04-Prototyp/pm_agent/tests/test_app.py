@@ -303,6 +303,13 @@ def with_plan(app, monkeypatch):
     return at
 
 
+def test_short_gantt_labels_show_workweek_ends_and_every_task():
+    axis = ui.timeline_axis(date(2026, 11, 9), date(2026, 11, 18)).to_dict()
+    assert [tick["date"] for tick in axis["values"]] == [13, 18]
+    assert ui.TASK_AXIS.to_dict()["labelOverlap"] is False
+    assert "values" not in ui.timeline_axis(date(2026, 11, 9), date.max).to_dict()
+
+
 def test_a_task_is_explained_in_the_result(with_plan):
     # Opens on the first task: Anna does A although she has not named SQL.
     texts = [m.value for m in with_plan.markdown]
@@ -460,17 +467,18 @@ def test_checking_an_untouched_table_keeps_an_open_proposal(app, monkeypatch):
     assert not button(at, "Übernehmen").disabled
 
 
-def test_an_export_writes_one_line_into_the_record(with_plan):
+@pytest.mark.parametrize("label, fmt", [("CSV", "csv"), ("Excel-Datei", "xlsx")])
+def test_an_export_writes_one_line_into_the_record(with_plan, label, fmt):
     # runs.csv is the data of the before/after comparison. The page writes it from the
     # callback of the download buttons; `local` points the file into the temporary folder.
     record = workbench.RUNS_CSV
     assert not record.exists()
-    next(b for b in with_plan.download_button if b.label == "Als CSV herunterladen").click()
+    next(b for b in with_plan.download_button if b.label == f"Als {label} herunterladen").click()
     at = with_plan.run()
 
     assert not at.exception
     (line,) = pd.read_csv(record).to_dict("records")
-    assert (line["quelle"], line["format"], line["tasks"]) == ("Agent", "csv", 2)
+    assert (line["quelle"], line["format"], line["tasks"]) == ("Agent", fmt, 2)
     assert (line["runden"], line["angepasst"], line["fehler"]) == (0, False, 0)
 
 
@@ -487,6 +495,7 @@ def test_an_export_that_cannot_be_recorded_says_so(with_plan):
     assert [b.label for b in at.download_button] == [
         "Als Markdown herunterladen",
         "Als CSV herunterladen",
+        "Als Excel-Datei herunterladen",
     ]
 
 
@@ -1298,6 +1307,7 @@ def test_course_date_survives_navigation_and_can_return_to_live(tracked):
         at = tracked.switch_page(f"views/{page}.py").run()
         assert not at.exception
         assert at.session_state["course_date"] == plan.project.start_date
+        assert any("Stichtag" in i.value and "Test" in i.value for i in at.info)
         assert "wie geplant" in verdict(at)
     at.toggle(key="course_live").set_value(True).run()
     assert not at.exception

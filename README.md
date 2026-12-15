@@ -146,7 +146,7 @@ früheste mögliche Ende. Kein Puffer oder fehlende Skills bleiben Warnungen.
 </div>
 
 Das Ergebnis zeigt Terminplan mit kritischem Pfad, Auslastung je Person, Risiken und die
-Begründung jeder Zuweisung. Der Plan lässt sich als Markdown oder CSV exportieren und als
+Begründung jeder Zuweisung. Der Plan lässt sich als Markdown, CSV oder Excel-Datei exportieren und als
 Projekt übernehmen.
 
 Zu jeder Aufgabe gibt es die Antwort auf „Warum diese Person, und was hängt daran?“: die Begründung
