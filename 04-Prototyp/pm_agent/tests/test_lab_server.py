@@ -17,6 +17,12 @@ def free_port():
         return probe.getsockname()[1]
 
 
+def test_missing_lab_in_partial_demo_explains_folder_layout(tmp_path, monkeypatch):
+    monkeypatch.setattr(lab_server, "KI_LAB_DIR", tmp_path / "ki_lab")
+    with pytest.raises(LabError, match="ki_lab/server.py.*pm_agent"):
+        start(["http://localhost:8501"], port=free_port(), db=tmp_path / "lab.db")
+
+
 def test_the_lab_starts_answers_allows_the_named_frame_and_stops(tmp_path):
     port = free_port()
     assert health(port) is None

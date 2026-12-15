@@ -68,10 +68,14 @@ def snapshot(path: Path) -> str:
                 f"<p><b>{escape(', '.join(measure.task_ids))}</b> · "
                 f"{escape(measure.action)}<br>{escape(measure.effect)}</p>"
             )
-    seconds = str(data["seconds"]).replace(".", ",")
+    duration = (
+        str(data["seconds"]).replace(".", ",") + " s"
+        if data.get("seconds") is not None
+        else "Dauer nicht erfasst"
+    )
     return (
         f"<details><summary>{escape(title)} · {when}</summary>"
-        f"<small>{escape(path.name)} · {escape(seconds)} s</small>{body}</details>"
+        f"<small>{escape(path.name)} · {escape(duration)}</small>{body}</details>"
     )
 
 
