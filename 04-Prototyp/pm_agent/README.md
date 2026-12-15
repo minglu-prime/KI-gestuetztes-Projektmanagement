@@ -11,13 +11,18 @@ vergleicht zwei Planungsfälle mit und ohne KI-Hilfe.
 
 ## Kurssimulation unter Windows
 
-1. In einer separaten lokalen Projektkopie mit eingerichtetem `uv` und `.env` die Datei
+Für das KI-Lab den ganzen Ordner `04-Prototyp` kopieren. Neben `pm_agent` muss
+`ki_lab` mit `server.py` und den zugehörigen Dateien liegen.
+
+1. In einer separaten lokalen Projektkopie mit eingerichtetem `uv` die Datei
    `Start-Kurs.cmd` doppelt anklicken. Sie erstellt `logs/Historie.html` aus lokalen
    Planungs- und Kontrollläufen und startet die Website auf `http://localhost:8518`.
+   Auch ohne `.env` startet die Oberfläche. Gespeicherte Pläne und die Startseite des
+   KI-Labs lassen sich ohne Modellzugang zeigen. Für KI-Antworten ist ein Zugang nötig.
    Bei einem Netzausfall die bereits erzeugte HTML-Datei direkt öffnen.
 2. Für die Wiedergabe den Wert von `adopted` aus `data/projekt.json` ohne Anführungszeichen
    in `data/kurs-start.txt` hinterlegen und die Seite neu laden. Nur der passende Plan
-   ohne Fortschritt oder spätere Entscheidungen startet am Projektbeginn.
+   ohne Fortschritt, Testergebnisse oder spätere Entscheidungen startet am Projektbeginn.
    Ohne passende Markierung rechnet die Website mit dem aktuellen Datum.
 3. In der Seitenleiste **„Mit heutigem Datum rechnen“** einschalten, um die Prognose
    zu vergleichen. Bei einem Wechsel des Stichtags werden frühere Agentenvorschläge

@@ -64,6 +64,7 @@ from pm_agent.ui import (
     said_in_full,
     strip,
     style_priority,
+    timeline_axis,
     verdict,
 )
 from pm_agent.ui import (
@@ -641,11 +642,15 @@ with tabs[3]:
             if result.schedule:
                 if tabs[3].open:
                     bars, deadline_line = gantt(state.plan, result, project.deadline)
+                    axis = timeline_axis(
+                        project.start_date,
+                        max(project.deadline, max(s.end for s in result.schedule)),
+                    )
                     chart = (
                         alt.Chart(pd.DataFrame(bars))
                         .mark_bar(cornerRadius=3)
                         .encode(
-                            x=alt.X("Start:T", title=None, axis=alt.Axis(format="%d.%m.")),
+                            x=alt.X("Start:T", title=None, axis=axis),
                             x2="Ende:T",
                             y=alt.Y("Aufgabe:N", sort=None, title=None, axis=TASK_AXIS),
                             color=alt.Color("Person:N", legend=LEGEND),
@@ -667,7 +672,11 @@ with tabs[3]:
                         x="Deadline:T"
                     )
                     deadline_label = deadline_data.mark_text(
-                        text="Deadline", align="right", baseline="top", dx=-6, fontSize=11
+                        text=f"Deadline {project.deadline:%d.%m.}",
+                        align="right",
+                        baseline="top",
+                        dx=-6,
+                        fontSize=11,
                     ).encode(x="Deadline:T", y=alt.value(0))
                     layered = on_panel(
                         chart + deadline_rule + deadline_label,

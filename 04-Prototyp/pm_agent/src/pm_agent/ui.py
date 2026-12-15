@@ -6,6 +6,7 @@ import re
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager
 from html import escape
+from itertools import islice
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -26,6 +27,7 @@ from pm_agent.agent import (
 )
 from pm_agent.lifecycle import Lifecycle
 from pm_agent.models import Plan
+from pm_agent.planning import project_weeks
 from pm_agent.tracking import (
     PART,
     STATUSES,
@@ -54,8 +56,20 @@ T = TypeVar("T")
 # a window resized). Without it the limit of the first size stayed.
 LEGEND = alt.Legend(orient="bottom", title=None, columns=2)
 TASK_AXIS = alt.Axis(
-    labelLimit=alt.ExprRef("clamp(containerSize()[0] * 0.35 + 0 * width, 90, 260)")
+    labelOverlap=False,
+    labelLimit=alt.ExprRef("clamp(containerSize()[0] * 0.35 + 0 * width, 90, 260)"),
 )
+
+
+def timeline_axis(start: datetime.date, until: datetime.date) -> alt.Axis:
+    """Use inclusive week ends on short schedules, automatic ticks on long ones."""
+    weeks = list(islice(project_weeks(start, until), 11))
+    if 0 < len(weeks) <= 10:
+        ticks = [
+            alt.DateTime(year=last.year, month=last.month, date=last.day) for _, _, last in weeks
+        ]
+        return alt.Axis(format="%d.%m.", values=ticks, labelOverlap=True)
+    return alt.Axis(format="%d.%m.")
 
 
 def adopted_project(waiting: str = "") -> Tracking | None:
@@ -696,11 +710,16 @@ PROGRESS_CONFIG = {
 def forecast_chart(tracking: Tracking, result: Evaluation, outlook: Forecast) -> Any:
     """Each unfinished task as planned and as forecast, with lines for today and the deadline."""
     kinds = ["Plan", "Prognose"]
+    project = tracking.project
+    axis = timeline_axis(
+        min(project.start_date, result.today),
+        max(project.deadline, result.today, *(slot.end for slot in outlook.schedule)),
+    )
     bars = (
         alt.Chart(pd.DataFrame(forecast_bars(result, outlook)))
         .mark_bar(cornerRadius=3)
         .encode(
-            x=alt.X("Start:T", title=None, axis=alt.Axis(format="%d.%m.")),
+            x=alt.X("Start:T", title=None, axis=axis),
             x2="Ende:T",
             y=alt.Y("Aufgabe:N", sort=None, title=None, axis=TASK_AXIS),
             yOffset=alt.YOffset("Art:N", sort=kinds),

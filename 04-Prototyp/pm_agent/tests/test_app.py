@@ -303,6 +303,13 @@ def with_plan(app, monkeypatch):
     return at
 
 
+def test_short_gantt_labels_show_workweek_ends_and_every_task():
+    axis = ui.timeline_axis(date(2026, 11, 9), date(2026, 11, 18)).to_dict()
+    assert [tick["date"] for tick in axis["values"]] == [13, 18]
+    assert ui.TASK_AXIS.to_dict()["labelOverlap"] is False
+    assert "values" not in ui.timeline_axis(date(2026, 11, 9), date.max).to_dict()
+
+
 def test_a_task_is_explained_in_the_result(with_plan):
     # Opens on the first task: Anna does A although she has not named SQL.
     texts = [m.value for m in with_plan.markdown]
@@ -1298,6 +1305,7 @@ def test_course_date_survives_navigation_and_can_return_to_live(tracked):
         at = tracked.switch_page(f"views/{page}.py").run()
         assert not at.exception
         assert at.session_state["course_date"] == plan.project.start_date
+        assert any("Stichtag" in i.value and "Test" in i.value for i in at.info)
         assert "wie geplant" in verdict(at)
     at.toggle(key="course_live").set_value(True).run()
     assert not at.exception

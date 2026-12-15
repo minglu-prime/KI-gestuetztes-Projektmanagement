@@ -175,8 +175,9 @@ if start:
     if not live:
         reference = start
         st.info(
-            f"Kurssimulation · Projektstart {start:%d.%m.%Y} · „Heute“ meint diesen Stichtag. "
-            "Nach dem ersten gespeicherten Fortschritt gilt das aktuelle Datum."
+            f"Kurssimulation · Stichtag {start:%d.%m.%Y} (Projektstart). "
+            "„Heute“ meint diesen Tag. Wer Fortschritt oder Testergebnisse speichert, "
+            "wechselt zum aktuellen Datum."
         )
     else:
         st.caption(
