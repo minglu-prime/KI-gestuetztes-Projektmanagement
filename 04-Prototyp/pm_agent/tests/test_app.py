@@ -467,17 +467,18 @@ def test_checking_an_untouched_table_keeps_an_open_proposal(app, monkeypatch):
     assert not button(at, "Übernehmen").disabled
 
 
-def test_an_export_writes_one_line_into_the_record(with_plan):
+@pytest.mark.parametrize("label, fmt", [("CSV", "csv"), ("Excel-Datei", "xlsx")])
+def test_an_export_writes_one_line_into_the_record(with_plan, label, fmt):
     # runs.csv is the data of the before/after comparison. The page writes it from the
     # callback of the download buttons; `local` points the file into the temporary folder.
     record = workbench.RUNS_CSV
     assert not record.exists()
-    next(b for b in with_plan.download_button if b.label == "Als CSV herunterladen").click()
+    next(b for b in with_plan.download_button if b.label == f"Als {label} herunterladen").click()
     at = with_plan.run()
 
     assert not at.exception
     (line,) = pd.read_csv(record).to_dict("records")
-    assert (line["quelle"], line["format"], line["tasks"]) == ("Agent", "csv", 2)
+    assert (line["quelle"], line["format"], line["tasks"]) == ("Agent", fmt, 2)
     assert (line["runden"], line["angepasst"], line["fehler"]) == (0, False, 0)
 
 
@@ -494,6 +495,7 @@ def test_an_export_that_cannot_be_recorded_says_so(with_plan):
     assert [b.label for b in at.download_button] == [
         "Als Markdown herunterladen",
         "Als CSV herunterladen",
+        "Als Excel-Datei herunterladen",
     ]
 
 

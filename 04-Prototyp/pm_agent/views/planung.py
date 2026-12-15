@@ -95,6 +95,7 @@ from pm_agent.workbench import (
     team_rows,
     to_csv,
     to_markdown,
+    to_xlsx,
     trace_rows,
 )
 
@@ -1174,6 +1175,16 @@ with tabs[5]:
                     on_click=record_export,
                     args=("csv",),
                     disabled=unchecked,
+                )
+                st.download_button(
+                    "Als Excel-Datei herunterladen",
+                    to_xlsx(state.plan, result),
+                    file_name=f"projektplan-{stamp}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    on_click=record_export,
+                    args=("xlsx",),
+                    disabled=unchecked,
+                    help="Projektplan mit Terminen und Aufwand. Begründungen stehen in „Details“.",
                 )
             st.caption(
                 f"Jeder Export wird mit Dauer und Änderungen in "

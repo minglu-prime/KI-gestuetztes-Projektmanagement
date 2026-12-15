@@ -130,7 +130,11 @@ Sechs Schritte als Reiter:
    übernimmt die Tests“, „Was, wenn das Backend doppelt so lange dauert?“); der Agent ändert
    den Plan, Python prüft ihn und zeigt die Unterschiede zum bisherigen Plan, erst
    „Übernehmen“ macht ihn gültig. Von Hand: Tabelle ändern und erneut prüfen, ohne LLM.
-6. **Übernehmen**: Plan als Projekt übernehmen oder als Markdown bzw. CSV herunterladen. Jeder Export wird mit Dauer und Änderungen in `logs/runs.csv`
+6. **Übernehmen**: Plan als Projekt übernehmen oder als Markdown, CSV oder Excel-Datei herunterladen.
+   In Excel stehen Aufgabe, Person, Aufwand und Termine auf „Projektplan“. Auf „Details“
+   findest du über dieselbe ID Abhängigkeiten, Skills, Anforderungen und Begründungen.
+   Beide Blätter haben Filter und eine fixierte Kopfzeile. Das CSV-Format bleibt unverändert.
+   Jeder Export wird mit Dauer und Änderungen in `logs/runs.csv`
    vermerkt, als Datengrundlage für den Vorher-nachher-Vergleich. Die Datei wird nur
    fortgeschrieben, nie umgeschrieben: Passt sie nicht mehr (andere Spalten, von Hand oder
    in einem Tabellenprogramm verändert), wird sie unter `logs/runs-bis-<Zeit>.csv`

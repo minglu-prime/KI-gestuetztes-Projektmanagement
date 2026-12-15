@@ -3,6 +3,8 @@ import io
 import json
 import os
 import threading
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import date, datetime
 from pathlib import Path
 
@@ -408,6 +410,45 @@ def tricky_plan(title, member="Anna", hours=2.5):
     data = plan_input(member=member)
     data["tasks"][0].update(title=title, estimate_hours=hours)
     return Plan.model_validate(data)
+
+
+def test_excel_keeps_core_columns_together_and_literals_safe():
+    plan = tricky_plan("=1+1")
+    result = check_plan(plan, TEAM, PROJECT)
+    with zipfile.ZipFile(io.BytesIO(workbench.to_xlsx(plan, result))) as book:
+        strings = [s[0].text for s in ET.fromstring(book.read("xl/sharedStrings.xml"))]
+        main, details = [ET.fromstring(book.read(f"xl/worksheets/sheet{i}.xml")) for i in (1, 2)]
+        for sheet in (main, details):
+            assert sheet.find(".//{*}pane").get("ySplit") == "1"
+            assert sheet.find(".//{*}f") is None
+        header, first = main.findall(".//{*}row")[:2]
+        assert [strings[int(c[0].text)] for c in header][:5] == [
+            "Aufgabe",
+            "Person",
+            "Aufwand (h)",
+            "Start",
+            "Ende",
+        ]
+        assert [strings[int(c[0].text)] for c in first[:2]] == ["=1+1", "Anna"]
+        assert float(first[2][0].text) == 2.5
+        assert [int(c[0].text) for c in first[3:5]] == [
+            (day - date(1899, 12, 30)).days
+            for day in (result.schedule[0].start, result.schedule[0].end)
+        ]
+        assert plan.assignments[0].reason in strings
+
+
+def test_archive_shows_a_saved_plan_without_runtime(tmp_path):
+    from pm_agent.classroom import snapshot
+
+    path = tmp_path / "run-short.json"
+    path.write_text(
+        json.dumps(
+            dict(started="2026-11-09T10:00", project=PROJECT, team=TEAM, plan=PLAN),
+            default=lambda value: value.model_dump(mode="json"),
+        )
+    )
+    assert "Dauer nicht erfasst" in snapshot(path)
 
 
 def test_the_csv_opens_in_german_excel_as_written():
