@@ -63,8 +63,11 @@ def free_port() -> int:
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
+    yield from serve(tmp_path_factory.mktemp("smoke"))
+
+
+def serve(folder):
     port = free_port()
-    folder = tmp_path_factory.mktemp("smoke")
     log_file = folder / "server.log"
     env = {
         **os.environ,
@@ -175,6 +178,45 @@ def test_the_menu_has_its_eight_entries(site, browser):
     titles = menu_titles(page)
     page.close()
     assert titles == MENU
+
+
+@pytest.fixture
+def team_site(tmp_path):
+    from test_tools import PROJECT, TEAM, plan_input
+
+    from pm_agent import tracking
+    from pm_agent.models import Member, Plan
+
+    team = [*TEAM, Member(name="Ben", skills={"SQL": 4}, hours_per_week=40)]
+    saved = tracking.adopt(PROJECT, team, Plan.model_validate(plan_input(member="Ben")))
+    saved.progress["A"] = tracking.Progress(status="fertig", actual_hours=8)
+    tracking.save(saved)
+    yield from serve(tmp_path)
+
+
+def test_team_progress_bars_have_room_for_each_person(team_site, browser):
+    page = browser.new_page()
+    try:
+        for width in (1440, 375):
+            page.set_viewport_size({"width": width, "height": 900})
+            opened(page, f"{team_site}/projektstand?ansicht=Team")
+            bars = page.locator(".st-key-panel-people g.mark-rect path")
+            bars.nth(1).wait_for(state="attached")
+            boxes = bars.evaluate_all("bars => bars.map(b => b.getBoundingClientRect().toJSON())")
+            assert len(boxes) == 2
+            assert min(box["height"] for box in boxes) >= 16, boxes
+            top, bottom = sorted(boxes, key=lambda box: box["y"])
+            assert top["bottom"] <= bottom["top"]
+            panel = page.locator(".st-key-panel-people")
+            labels = panel.locator("g.mark-text.role-mark text").all_text_contents()
+            assert sorted(labels) == ["16", "8"]
+            table = panel.locator("table")
+            table.wait_for()
+            rows = table.locator("tbody tr")
+            assert rows.nth(0).locator("td").all_text_contents() == ["Anna", "0", "0", "16", "16"]
+            assert rows.nth(1).locator("td").all_text_contents() == ["Ben", "8", "0", "0", "8"]
+    finally:
+        page.close()
 
 
 def test_team_view_opens_mein_bereich_and_projektstand_and_survives_reload(site, browser):

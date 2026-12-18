@@ -79,6 +79,9 @@ def test_on_panel_sets_the_description_and_the_white_of_the_panel():
     spec = on_panel(alt.Chart().mark_bar(), "Balken je Aufgabe.").to_dict()
     assert spec["description"] == "Balken je Aufgabe."
     assert spec["background"] == "#ffffff"
+    for guide in ("axis", "legend"):
+        for key in ("labelColor", "titleColor"):
+            assert _contrast(spec["config"][guide][key], spec["background"]) >= 4.5
 
 
 def test_discrete_task_charts_have_a_numeric_height():

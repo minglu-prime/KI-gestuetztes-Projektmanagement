@@ -886,9 +886,15 @@ def on_panel(chart: Any, description: str, *, rows: int | None = None) -> Any:
     `description` is what a screen reader reads out instead of the picture: what the chart
     shows and where the same numbers stand as text."""
     if rows is not None:
-        # Vega cannot fit a step-based discrete height into a responsive panel.
-        chart = chart.properties(height=max(120, 32 * rows))
-    return chart.properties(background="#ffffff", description=description)
+        # Streamlit fits the axes and bottom legend *inside* the given height.
+        # Reserve their space separately, including a second legend row on phones.
+        chart = chart.properties(height=160 + 32 * rows)
+    # The panel stays white even when Streamlit supplies a dark chart theme.
+    return (
+        chart.properties(background="#ffffff", description=description)
+        .configure_axis(labelColor="#42564e", titleColor="#18352d", gridColor="#dbe0d6")
+        .configure_legend(labelColor="#18352d", titleColor="#18352d")
+    )
 
 
 def comparison_card(

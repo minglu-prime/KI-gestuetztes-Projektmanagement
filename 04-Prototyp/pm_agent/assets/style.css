@@ -620,6 +620,9 @@
   border-radius: 12px;
   box-shadow: var(--soft);
 }
+[class*="st-key-panel-"] :is(h4, table, th, td, th p, td p) {
+  color: var(--ink);
+}
 .chips,
 .path {
   display: flex;
