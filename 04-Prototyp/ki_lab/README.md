@@ -5,6 +5,17 @@ mit KI-Hilfe. Pro Runde gibt es acht Minuten für sechs Auswahlfragen. Nach beid
 folgen insgesamt sechs Feedbackfragen. Der Code stammt aus Pull Request 12
 (`feat/pm-experiment-lab`) und braucht nur die Python-Standardbibliothek (Python 3.11+).
 
+## Vorzeitig abgeben
+
+1. Alle drei Fragen im ersten Block beantworten. „Ersten Block abschließen“ wählen
+   und mit „Block abschließen“ bestätigen. Danach sind die ersten Antworten gesperrt.
+2. Die drei Fragen zu den Änderungen beantworten. „Runde verbindlich abgeben“ wählen
+   und mit „Runde abgeben“ bestätigen. Die Restzeit muss nicht ablaufen.
+3. Nach Runde eins „Zweite Runde starten“ wählen. Nach Runde zwei folgt die Reflexion.
+
+Die Bestätigung erscheint direkt im Lab, auch wenn es in Streamlit eingebettet ist.
+„Abbrechen“ lässt die Antworten zum Bearbeiten offen. Die Uhr läuft dabei weiter.
+
 ## Gleichzeitige Zugriffe
 
 Der lokale Server stellt bis zu 64 Verbindungen in die Warteschlange und begrenzt

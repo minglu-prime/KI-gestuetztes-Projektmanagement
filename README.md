@@ -131,6 +131,16 @@ Abwesenheiten ein und den Stand seiner Aufgaben; „Projektstand“ zeigt allen,
 steht. Die Leitung sieht Team und Fortschritt, ändert sie aber nicht. Eine Anmeldung gibt es
 nicht: Die Ansicht ordnet die Seiten, sie schützt keine Daten.
 
+Unter **Team → Projektstand** zeigt das Balkendiagramm für jede Person, wie viele
+Planstunden auf fertige, laufende und offene Aufgaben entfallen. Die genauen Stunden
+und die Summe je Person stehen in der Tabelle darunter. Für den Vergleich mit den
+tatsächlich erfassten Stunden öffnet die Projektleitung **Kontrolle → Plan und Ist**.
+
+Im **KI-Lab** könnt ihr vor Ablauf der acht Minuten abgeben. Beantwortet alle drei
+Fragen des ersten Blocks, wählt „Ersten Block abschließen“ und bestätigt im Lab.
+Die Uhr läuft im zweiten Block weiter. Nach drei weiteren Antworten könnt ihr
+„Runde verbindlich abgeben“ wählen und die Abgabe bestätigen.
+
 ### Planung
 
 Sechs Schritte: Team, Projekt, Planung, Ergebnis, Anpassen, Übernehmen. Eine Leiste zeigt, was noch

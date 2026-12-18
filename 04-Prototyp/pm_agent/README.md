@@ -68,8 +68,15 @@ zeigt dann Mein Bereich, Projektstand, KI-Lab und Info. Die Seiten:
 | Umsetzen · Abschluss | Abnahme je Anforderung (Python schlägt aus Tests und Fehlern vor, die Projektleitung entscheidet; zurückgestellt nur mit Grund); Lessons Learned vom Agenten mit Bezug auf Fehler und Wochen; optionaler Effizienzvergleich; Abschlussbericht mit tatsächlichem Ende und den Aufgaben, die später fertig wurden als geplant. Reiter „Betrieb“ (optional): Betriebshandbuch je Baustein (Verantwortliche als Rolle, Bereitstellung, Überwachung, Rücknahme) und Störungen (lassen sich als behoben markieren, wieder öffnen und über „Eintrag“ ändern). Reiter „Nächster Durchlauf“: nächster Backlog mit Herkunft; ein neuer Durchlauf legt die Dateien unter `data/archiv/<Datum>` ab und beginnt ein Vorhaben mit dem Backlog |
 | Team · Mein Bereich | Eigene Fähigkeiten mit Stufe, Stunden pro Woche, Abwesenheit und Notiz; wer neu ist, trägt sich hier ins Team ein. Darunter die eigenen Aufgaben des übernommenen Plans: Status, Fertigdatum, Ist-Stunden, Rest und Notiz eintragen und speichern. Ein Link ins KI-Lab |
 | Team · Projektstand | Wo das ganze Projekt steht, für jedes Mitglied: Kacheln (Aufgaben, Fortschritt, im Verzug, voraussichtliches Ende), die geplanten Stunden je Person nach fertig, in Arbeit und offen, und Plan und Prognose je Aufgabe wie in der Kontrolle; nichts zu ändern |
-| KI-Lab | Zwei Runden mit je sechs Auswahlfragen in acht Minuten, nach beiden Runden insgesamt sechs Feedbackfragen. Startet den Studienserver aus `../ki_lab` und zeigt ihn eingebettet |
+| KI-Lab | Zwei Runden mit je zwei Blöcken à drei Auswahlfragen und maximal acht Minuten pro Runde. Nach jedem Block die Abgabe direkt im eingebetteten Lab bestätigen. Nach beiden Runden folgen sechs Feedbackfragen. Der Studienserver startet aus `../ki_lab`. |
 | Info · Über uns, Impressum | Projektkontext; Impressumsangaben trägt das Team noch ein |
+
+**Diagramme lesen.** Im Entwurf verteilt Python lange Schnittstellennamen und Nachrichten
+auf mehrere Zeilen. Auf schmalen Bildschirmen lässt sich das Sequenzdiagramm seitlich
+verschieben. Unter **Kontrolle → Plan und Ist** stehen die Aufgabennamen neben den
+Balken. Beim Überfahren erscheinen auch Person und Status. Unter **Kennzahlen** zeigt
+der größere grüne Punkt den Fertigstellungswert und der kleinere ockerfarbene Punkt
+die Ist-Stunden. So bleiben beide sichtbar, wenn die Werte übereinstimmen.
 
 Über jeder Seite einer Phase steht der Projektpfad mit allen neun Schritten (Projektauftrag →
 Anforderungen → Entwurf → Testplan → Planung → Durchführung → Test → Kontrolle → Abschluss):
