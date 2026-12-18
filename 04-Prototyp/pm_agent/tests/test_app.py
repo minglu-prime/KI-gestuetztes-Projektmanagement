@@ -317,6 +317,7 @@ def test_a_task_is_explained_in_the_result(with_plan):
     assert "- SQL: bei Anna nicht angegeben" in texts
     assert "- B · API" in texts  # B waits for it
     (details,) = [h.value for h in with_plan.html if "Kein Puffer" in h.value]
+    assert "Kritischer Pfad" in details and "Planende" in details
     assert "8 h" in details and "09.11. – 09.11.2026" in details
     # Anna is the only person in the team: nobody else could take it.
     assert any("Niemand sonst im Team" in c.value for c in with_plan.caption)
@@ -3564,6 +3565,25 @@ def test_the_kontrolle_opens_the_tab_its_verdict_is_about(tracked, monkeypatch):
     late.update(deadline_gap=-5, shift=-1)  # in time: the state is what to look at
     at = at.switch_page("views/durchfuehrung.py").run().switch_page("views/kontrolle.py").run()
     assert at.session_state["kontrolle_tab"] == "Stand"
+
+
+def test_control_charts_identify_tasks_and_distinguish_coincident_values(tracked, monkeypatch):
+    charts = []
+    monkeypatch.setattr(st, "altair_chart", lambda chart, **kw: charts.append(chart))
+    at = tracked.switch_page("views/kontrolle.py").run()
+    at.session_state["kontrolle_tab"] = "Plan und Ist"
+    at.run()
+    assert not at.exception
+    hours = charts[-1]
+    at.session_state["kontrolle_tab"] = "Kennzahlen"
+    at.run()
+    assert not at.exception
+    points = charts[-1].to_dict()["layer"][1]
+    assert "size" in points["encoding"]
+    field = hours.to_dict()["encoding"]["y"]["field"]
+    assert all(
+        row.ID in row[field] and row.Aufgabe in row[field] for _, row in hours.data.iterrows()
+    )
 
 
 def test_the_kontrolle_keeps_the_chosen_tab_after_a_save(site):

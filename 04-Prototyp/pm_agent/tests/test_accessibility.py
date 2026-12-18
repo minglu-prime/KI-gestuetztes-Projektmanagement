@@ -20,6 +20,11 @@ def _contrast(text: str, back: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+def test_white_panels_keep_widget_labels_readable_in_dark_mode():
+    assert re.search(r"st-key-panel-[^{]*label p[^{]*\{\s*color: var\(--ink\)", CSS)
+    assert _contrast(COLOURS["ink"], "#ffffff") >= 4.5
+
+
 def test_muted_text_is_readable_on_every_background_it_sits_on():
     # Labels of 10 to 13 px: on the page, on white cards and chips, and on the sage panels
     # (the diagram on the Startseite, the KI-Lab card).

@@ -620,7 +620,7 @@
   border-radius: 12px;
   box-shadow: var(--soft);
 }
-[class*="st-key-panel-"] :is(h4, table, th, td, th p, td p) {
+[class*="st-key-panel-"] :is(h4, table, th, td, th p, td p, label p) {
   color: var(--ink);
 }
 .chips,

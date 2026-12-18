@@ -36,6 +36,7 @@ from pm_agent.tracking import (
 )
 from pm_agent.ui import (
     LEGEND,
+    TASK_AXIS,
     adopted_project,
     as_text,
     comparison_card,
@@ -251,8 +252,10 @@ if tracking is not None:
                         }
                     )
                 )
-                .mark_point(size=140, filled=True, opacity=1)
+                .mark_point(filled=True, opacity=1, stroke="white", strokeWidth=1)
                 .encode(
+                    # The two values can coincide. Keep the larger marker visible behind.
+                    size=alt.condition(alt.datum.Wert == kinds[1], alt.value(400), alt.value(100)),
                     x="Tag:T",
                     y="Stunden:Q",
                     color=colour,
@@ -299,24 +302,26 @@ if tracking is not None:
         )
         if plan_ist.open:
             bars = per_task.melt(
-                id_vars="ID",
+                id_vars=["ID", "Aufgabe", "Person", "Status"],
                 value_vars=["Plan (h)", "Ist (h)"],
                 var_name="Art",
                 value_name="Stunden",
             )
+            bars["Arbeitspaket"] = bars["ID"] + " · " + bars["Aufgabe"]
             st.altair_chart(
                 on_panel(
                     alt.Chart(bars)
-                    .mark_bar(cornerRadiusTopLeft=3, cornerRadiusTopRight=3)
+                    .mark_bar(cornerRadiusEnd=3)
                     .encode(
-                        x=alt.X("ID:N", sort=None, title="Aufgabe"),
-                        xOffset=alt.XOffset("Art:N", sort=["Plan (h)", "Ist (h)"]),
-                        y=alt.Y("Stunden:Q"),
+                        y=alt.Y("Arbeitspaket:N", sort=None, title=None, axis=TASK_AXIS),
+                        yOffset=alt.YOffset("Art:N", sort=["Plan (h)", "Ist (h)"]),
+                        x=alt.X("Stunden:Q"),
                         color=alt.Color("Art:N", sort=["Plan (h)", "Ist (h)"], legend=LEGEND),
-                        tooltip=["ID", "Art", "Stunden"],
+                        tooltip=["Arbeitspaket", "Person", "Status", "Art", "Stunden"],
                     ),
-                    "Säulendiagramm: je Aufgabe die geplanten und die erfassten Stunden "
-                    "nebeneinander. Dieselben Zahlen stehen in der Tabelle darunter.",
+                    "Balkendiagramm: je Aufgabe die geplanten und die erfassten Stunden "
+                    "untereinander. Dieselben Zahlen stehen in der Tabelle darunter.",
+                    rows=len(per_task),
                 ),
                 width="stretch",
             )
@@ -576,6 +581,10 @@ with (agent_tab if tracking is not None else st).container(border=True, key="pan
     heading("timer", "Aufwand der Agenten", python="zählt aus den Protokollen")
     runs = agent_runs()  # a damaged log is a row that says so
     if runs:
+        st.caption(
+            "Verlauf aller Projekte auf diesem Gerät. Frühere Fehler beziehen sich auf "
+            "den jeweiligen Lauf. Eine Kurssimulation verbraucht keine KI-Token."
+        )
         st.dataframe(pd.DataFrame(runs), hide_index=True)
         st.caption(
             "Ein Lauf ist ein Aufruf eines Agenten. Token-Kosten in Euro werden nicht "

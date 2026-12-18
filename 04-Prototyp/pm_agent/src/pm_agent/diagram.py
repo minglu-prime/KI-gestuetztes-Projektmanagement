@@ -7,6 +7,7 @@ for the Markdown document (GitHub draws it).
 """
 
 from html import escape
+from textwrap import wrap
 
 from pm_agent.models import Design, Flow, Step
 
@@ -14,6 +15,7 @@ COLUMN = 170  # px between two lifelines
 ROW = 44  # px between two steps
 TOP = 64  # px down to the first step
 SIDE = 20
+LINE = 17
 
 
 def _text(text: str) -> str:
@@ -45,34 +47,48 @@ def sequence_svg(flow: Flow, design: Design) -> str:
     names = {c.id: c for c in design.components}
     x = {part: SIDE + COLUMN // 2 + n * COLUMN for n, part in enumerate(parts)}
     width = 2 * SIDE + COLUMN * len(parts)
-    height = TOP + ROW * len(flow.steps) + 24
+    labels = [
+        wrap(" ".join(_label(s, design).split()), min(44, (width - 24) // 8)) or [""]
+        for s in flow.steps
+    ]
+    roles = {part for part in parts if part in names and names[part].kind == "Rolle"}
+    headers = {
+        part: wrap(names[part].name if part in names else part, 15 if part in roles else 18) or [""]
+        for part in parts
+    }
+    extra = LINE * (max(map(len, headers.values()), default=1) - 1)
+    height = TOP + extra + sum(ROW + LINE * (len(lines) - 1) for lines in labels) + 24
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" class="sequence" role="img" '
         f'viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
         f'aria-label="{_text(f"Sequenzdiagramm {flow.id}: {flow.title}")}" '
-        'font-family="sans-serif" font-size="12" fill="currentColor" stroke="currentColor">',
+        'font-family="sans-serif" font-size="12" fill="#18352d" stroke="#18352d">',
         '<defs><marker id="head" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" '
         'markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>'
         "</defs>",
     ]
     for part in parts:
-        component = names.get(part)
-        name = component.name if component else part
-        role = component is not None and component.kind == "Rolle"
+        role = part in roles
         cx = x[part]
+        first = 26 + (extra - LINE * (len(headers[part]) - 1)) // 2
+        title = "".join(
+            f'<text x="{cx + (7 if role else 0)}" y="{first + i * LINE}" text-anchor="middle" '
+            f'font-family="monospace" stroke="none">{_text(line)}</text>'
+            for i, line in enumerate(headers[part])
+        )
         figure = (
-            f'<circle cx="{cx - 58}" cy="22" r="5" fill="none"/>' if role else ""
+            f'<circle cx="{cx - 58}" cy="{22 + extra // 2}" r="5" fill="none"/>' if role else ""
         )  # a head marks a role
         out.append(
             f'<g class="participant">{figure}'
-            f'<rect x="{cx - 70}" y="8" width="140" height="28" rx="{14 if role else 4}" '
-            'fill="none"/>'
-            f'<text x="{cx}" y="26" text-anchor="middle" stroke="none">{_text(name)}</text>'
-            f'<line class="lifeline" x1="{cx}" y1="36" x2="{cx}" y2="{height - 8}" '
+            f'<rect x="{cx - 70}" y="8" width="140" height="{28 + extra}" rx="{14 if role else 4}" '
+            f'fill="none"/>{title}'
+            f'<line class="lifeline" x1="{cx}" y1="{36 + extra}" x2="{cx}" y2="{height - 8}" '
             'stroke-dasharray="4 4" stroke-opacity="0.5"/></g>'
         )
-    for n, step in enumerate(flow.steps):
-        y = TOP + n * ROW
+    y = TOP + extra
+    for step, lines in zip(flow.steps, labels, strict=True):
+        y += LINE * (len(lines) - 1)
         a, b = x[step.sender], x[step.receiver]
         dash = ' stroke-dasharray="6 4"' if step.kind == "Antwort" else ""
         kind = "reply" if step.kind == "Antwort" else "call"
@@ -81,17 +97,24 @@ def sequence_svg(flow: Flow, design: Design) -> str:
                 f'<path class="self" d="M{a},{y} h30 v14 h-30" fill="none"{dash} '
                 'marker-end="url(#head)"/>'
             )
-            label_x, anchor = a + 36, "start"
         else:
             arrow = (
                 f'<line class="{kind}" x1="{a}" y1="{y}" x2="{b}" y2="{y}"{dash} '
                 'marker-end="url(#head)"/>'
             )
-            label_x, anchor = (a + b) // 2, "middle"
-        out.append(
-            f'<g class="step">{arrow}<text x="{label_x}" y="{y - 6}" text-anchor="{anchor}" '
-            f'stroke="none">{_text(_label(step, design))}</text></g>'
-        )
+        # Allow 8 px per monospace character. Leave the loop and the next step clear.
+        margin = 12 + 4 * max(map(len, lines))
+        label_x = max(margin, min((a + b) // 2, width - margin))
+        out.append(f'<g class="step">{arrow}')
+        for i, line in enumerate(lines):
+            baseline = y - 6 - LINE * (len(lines) - 1 - i)
+            out.append(
+                f'<text x="{label_x}" y="{baseline}" text-anchor="middle" '
+                'font-family="monospace" font-size="13" paint-order="stroke" '
+                f'stroke="white" stroke-width="3">{_text(line)}</text>'
+            )
+        out.append("</g>")
+        y += ROW
     out.append("</svg>")
     return "".join(out)
 

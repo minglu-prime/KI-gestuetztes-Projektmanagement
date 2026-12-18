@@ -783,7 +783,7 @@ with tabs[3]:
                 chosen = st.selectbox("Aufgabe", list(names), format_func=names.get)
                 view = explain_task(state.plan, team, result, chosen)
                 room = (
-                    chip("Kein Puffer: jede Verzögerung verschiebt das Ende", "warn")
+                    chip("Kritischer Pfad · Kein Puffer bis zum Planende", "plain")
                     if view["critical"]
                     else chip(
                         f"{view['slack']} Arbeitstag{'' if view['slack'] == 1 else 'e'} Puffer",
