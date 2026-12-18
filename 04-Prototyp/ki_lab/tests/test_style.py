@@ -23,6 +23,14 @@ def contrast(text, back):
 
 
 class StyleTest(unittest.TestCase):
+    def test_confirmations_work_without_browser_modals_in_streamlit(self):
+        js = (Path(__file__).parents[1] / "web" / "app.js").read_text(encoding="utf-8")
+        self.assertNotRegex(js, r"\bconfirm\s*\(")
+        self.assertIn("dialog.showModal()", js)
+        for action in ("submit", "export"):
+            handler = js.split(f"bind('{action}',", 1)[1].split("\n  });", 1)[0]
+            self.assertIn("await askBefore(", handler)
+
     def test_muted_text_is_readable_on_every_background_it_sits_on(self):
         muted = re.search(r"--muted:(#[0-9a-f]{6})", CSS).group(1)
         for back in BACKGROUNDS:

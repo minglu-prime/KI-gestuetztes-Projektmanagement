@@ -9,6 +9,27 @@ let state = null, health = null, dirty = false, saveTimer, saveChain = Promise.r
 const error = message => { $('error').textContent = message; $('error').hidden = !message; };
 const active = () => state?.rounds.find(r => r.status === 'active');
 const backupKey = () => 'pm-draft-' + token + '-' + active()?.case_id + '-' + active()?.stage;
+// Native confirm is blocked in the sandboxed Streamlit frame.
+function askBefore(message, action) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'lab-confirm';
+  dialog.setAttribute('aria-labelledby', 'lab-question');
+  dialog.innerHTML = '<p id="lab-question"></p><div class="toolbar"><button id="lab-cancel" autofocus>Abbrechen</button><button id="lab-ok" class="primary"></button></div>';
+  dialog.querySelector('p').textContent = message;
+  dialog.querySelector('#lab-ok').textContent = action;
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    const current = generation;
+    $('lab-cancel').onclick = () => dialog.close();
+    $('lab-ok').onclick = () => dialog.close('ok');
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'ok' && generation === current);
+    };
+    dialog.showModal();
+  });
+}
+
 function context() { const r = state?.rounds.find(r=>r.status==='active' || r.status==='ready'); return r ? {case_id:r.case_id,stage:r.stage} : null; }
 async function api(path, body, sessionToken=token, signal) {
   if(body && ['start','save','plan','submit','ai'].includes(path)) body={...body,_context:body._context || context()};
@@ -108,7 +129,7 @@ function work() {
     const finishingPlan = active().stage === 'plan';
     if (isQuiz() && document.querySelectorAll('#questions input:checked').length !== 3)
       throw new Error('Bitte alle drei Fragen beantworten.');
-    if (!confirm(finishingPlan ? 'Ersten Block endgültig sperren und Änderungen öffnen? Die Zeit läuft weiter.' : 'Runde endgültig abgeben? Danach können Sie die Antworten nicht mehr ändern.')) return;
+    if (!await askBefore(finishingPlan ? 'Ersten Block endgültig sperren und Änderungen öffnen? Die Zeit läuft weiter.' : 'Runde endgültig abgeben? Danach können Sie die Antworten nicht mehr ändern.', finishingPlan ? 'Block abschließen' : 'Runde abgeben')) return;
     const key=backupKey(), requestContext=context(), requestToken=token, currentGeneration=generation; const payload=readDraft();
     document.querySelectorAll('#questions input').forEach(input=>input.disabled=true);
     $('submit').disabled=true; $('plan').disabled=true; $('risks').disabled=true;
@@ -243,12 +264,13 @@ function clearSessionStorage() {
 }
 function bindExport(before) {
   bind('export', async () => {
-    if (!confirm('Hinweis für geteilte Rechner: Die JSON-Datei bleibt im Download-Ordner für andere sichtbar. Pilot-Aufzeichnung trotzdem herunterladen?')) return;
+    if (!await askBefore('Hinweis für geteilte Rechner: Die JSON-Datei bleibt im Download-Ordner für andere sichtbar. Pilot-Aufzeichnung trotzdem herunterladen?', 'Herunterladen')) return;
     if (before) await before();
     download('pm-lab-' + state.participant + '.json', await api('export'));
   });
 }
 function render() {
+  $('lab-confirm')?.close();
   generation++;
   window.scrollTo(0,0);
   clearInterval(tick); clearInterval(poll); clearTimeout(saveTimer);
