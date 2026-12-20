@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# SQLite files created when running the lab from the repository root.
+/data/lab.db
+/data/lab.db-wal
+/data/lab.db-shm
